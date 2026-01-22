@@ -292,26 +292,100 @@ class Gr00tN1d6ActionHead(nn.Module):
         state_features: torch.Tensor,
         embodiment_id: torch.Tensor,
         backbone_output: BatchFeature,
+        prev_actions: torch.Tensor | None = None,
+        rtc_config: dict | None = None,
     ) -> BatchFeature:
         """
-        Generate actions using the flow matching diffusion process.
+        Generate actions using the flow matching diffusion process with optional RTC.
 
         Args:
             backbone_features: [B, seq_len, backbone_embedding_dim]
             state_features: [B, state_horizon, input_embedding_dim]
             embodiment_id: [B] (embodiment IDs)
             backbone_output: Output from the backbone model
+            prev_actions: [B, T, D] previous predicted actions for RTC (optional)
+            rtc_config: Dynamic RTC config from client (optional), overrides static config
+                - overlap_steps: Number of overlap steps
+                - frozen_steps: Number of frozen steps
+                - ramp_rate: Ramp rate for transition
         """
         vl_embeds = backbone_features
 
         # Set initial actions as the sampled noise.
         batch_size = vl_embeds.shape[0]
         device = vl_embeds.device
+        dtype = vl_embeds.dtype
         actions = torch.randn(
             size=(batch_size, self.config.action_horizon, self.action_dim),
-            dtype=vl_embeds.dtype,
+            dtype=dtype,
             device=device,
         )
+
+        # ========== RTC Setup ==========
+        # Priority: dynamic rtc_config > static config
+        use_rtc = False
+        frozen_steps = 0
+        overlap_steps = 0
+        frozen_segment_ref = None
+        vel_strength = torch.ones_like(actions)
+        ramp_rate = self.config.rtc_ramp_rate
+
+        # Determine RTC parameters (dynamic config overrides static)
+        rtc_overlap = None
+        rtc_frozen = None
+        if rtc_config:
+            rtc_overlap = rtc_config.get("overlap_steps")
+            rtc_frozen = rtc_config.get("frozen_steps", 0)
+            ramp_rate = rtc_config.get("ramp_rate", ramp_rate)
+        elif self.config.inference_rtc_overlap_steps is not None:
+            rtc_overlap = self.config.inference_rtc_overlap_steps
+            rtc_frozen = self.config.inference_rtc_frozen_steps or 0
+
+        if rtc_overlap is not None and prev_actions is not None:
+            overlap_steps = rtc_overlap
+            frozen_steps = rtc_frozen or 0
+
+            if prev_actions.shape[1] >= overlap_steps:
+                # Ensure prev_actions is on correct device/dtype
+                if not isinstance(prev_actions, torch.Tensor):
+                    prev_actions = torch.from_numpy(prev_actions)
+                prev_actions = prev_actions.to(device=device, dtype=dtype)
+
+                # Reuse the last `overlap_steps` from history
+                full_overlap_segment = prev_actions[:, -overlap_steps:, :]
+
+                # N1.5 style: copy prev_actions directly to the overlap region
+                actions[:, :overlap_steps, :full_overlap_segment.shape[-1]] = full_overlap_segment
+
+                use_rtc = True
+                # For frozen segment reference
+                frozen_segment_ref = full_overlap_segment[:, :frozen_steps, :]
+
+                # Build velocity strength mask
+                # Frozen steps: 0.0 (no update)
+                # Ramp steps: 0.0 -> 1.0 (smooth transition)
+                # Future steps: 1.0 (full update)
+                if frozen_steps > 0:
+                    vel_strength[:, :frozen_steps, :] = 0.0
+
+                    intermediate = overlap_steps - frozen_steps
+                    if intermediate > 0:
+                        t_ramp = torch.linspace(0.0, 1.0, intermediate + 2, device=device)
+                        w_ramp = 1 - torch.exp(-ramp_rate * t_ramp)
+                        w_ramp = (w_ramp / w_ramp[-1].clamp_min(1e-8))[1:-1]
+                        vel_strength[:, frozen_steps:overlap_steps, :] = w_ramp.view(1, -1, 1)
+
+                # Log RTC activation
+                print(
+                    f"[RTC] Activated: overlap={overlap_steps}, frozen={frozen_steps}, "
+                    f"ramp={overlap_steps - frozen_steps}, future={self.config.action_horizon - overlap_steps}"
+                )
+            else:
+                # prev_actions doesn't have enough timesteps
+                print(
+                    f"[RTC] Skipped: prev_actions has {prev_actions.shape[1]} steps, "
+                    f"need >= {overlap_steps} for overlap"
+                )
 
         dt = 1.0 / self.num_inference_timesteps
 
@@ -353,8 +427,13 @@ class Gr00tN1d6ActionHead(nn.Module):
 
             pred_velocity = pred[:, -self.action_horizon :]
 
-            # Update actions using euler integration.
-            actions = actions + dt * pred_velocity
+            # Update actions using euler integration with RTC velocity masking.
+            actions = actions + dt * pred_velocity * vel_strength
+
+            # Hard-reset frozen steps to reference (N1.5 style, numerical stability)
+            if use_rtc and frozen_steps > 0 and frozen_segment_ref is not None:
+                actions[:, :frozen_steps, :frozen_segment_ref.shape[-1]] = frozen_segment_ref
+
         return BatchFeature(
             data={
                 "action_pred": actions,
@@ -375,17 +454,28 @@ class Gr00tN1d6ActionHead(nn.Module):
             action_input: Input containing:
                 - state: [B, state_dim]
                 - embodiment_id: [B] (embodiment IDs)
+                - action: [B, T, D] (optional) previous actions for RTC
+                - rtc_config: (optional) dynamic RTC config from client
 
         Returns:
             BatchFeature containing:
                 - action_pred: [B, action_horizon, action_dim] predicted actions
         """
         features = self._encode_features(backbone_output, action_input)
+
+        # Extract prev_actions if available (for RTC)
+        prev_actions = action_input.get("action", action_input.get("action_pred", None))
+
+        # Extract dynamic RTC config if provided
+        rtc_config = action_input.get("rtc_config", None)
+
         return self.get_action_with_features(
             backbone_features=features.backbone_features,
             state_features=features.state_features,
             embodiment_id=action_input.embodiment_id,
             backbone_output=backbone_output,
+            prev_actions=prev_actions,
+            rtc_config=rtc_config,
         )
 
     @property
@@ -516,8 +606,16 @@ class Gr00tN1d6(PreTrainedModel):
         """
         Generate actions using the complete model.
         """
+        # Extract rtc_config before prepare_input (it contains non-tensor values
+        # that would fail in tree.map_structure with torch.is_floating_point)
+        rtc_config = inputs.pop("rtc_config", None)
+
         # Prepare inputs for backbone and action head
         backbone_inputs, action_inputs = self.prepare_input(inputs)
+
+        # Add rtc_config back to action_inputs for the action head
+        if rtc_config is not None:
+            action_inputs["rtc_config"] = rtc_config
 
         # Forward through backbone
         backbone_outputs = self.backbone(backbone_inputs)

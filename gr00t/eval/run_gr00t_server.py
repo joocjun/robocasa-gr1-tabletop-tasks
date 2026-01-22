@@ -49,6 +49,19 @@ class ServerConfig:
     use_sim_policy_wrapper: bool = False
     """Whether to use the sim policy wrapper"""
 
+    # RTC (Real-Time Chunking) configs
+    rtc_overlap_steps: int | None = None
+    """Number of overlap steps for RTC inference (None = disabled)"""
+
+    rtc_frozen_steps: int | None = None
+    """Number of frozen steps in RTC inference"""
+
+    rtc_ramp_rate: float = 10.0
+    """Ramp rate for smooth transition in RTC"""
+
+    action_horizon: int | None = None
+    """Override model's action_horizon (useful if saved config has wrong value)"""
+
 
 def main(config: ServerConfig):
     print("Starting GR00T inference server...")
@@ -58,8 +71,17 @@ def main(config: ServerConfig):
     print(f"  Host: {config.host}")
     print(f"  Port: {config.port}")
 
+    # RTC config
+    if config.rtc_overlap_steps is not None:
+        print(f"  RTC enabled:")
+        print(f"    overlap_steps: {config.rtc_overlap_steps}")
+        print(f"    frozen_steps: {config.rtc_frozen_steps}")
+        print(f"    ramp_rate: {config.rtc_ramp_rate}")
+    else:
+        print(f"  RTC: disabled")
+
     # check if the model path exists
-    if config.model_path.startswith("/") and not os.path.exists(config.model_path):
+    if config.model_path is not None and config.model_path.startswith("/") and not os.path.exists(config.model_path):
         raise FileNotFoundError(f"Model path {config.model_path} does not exist")
 
     # Create and start the server
@@ -70,6 +92,31 @@ def main(config: ServerConfig):
             device=config.device,
             strict=config.strict,
         )
+
+        # Apply RTC config if specified via CLI
+        if config.rtc_overlap_steps is not None:
+            policy.model.action_head.config.inference_rtc_overlap_steps = config.rtc_overlap_steps
+            policy.model.action_head.config.inference_rtc_frozen_steps = config.rtc_frozen_steps
+            policy.model.action_head.config.rtc_ramp_rate = config.rtc_ramp_rate
+            print(f"  Static RTC config applied to model")
+
+        # Override action_horizon if specified
+        if config.action_horizon is not None:
+            old_ah = policy.model.config.action_horizon
+            policy.model.config.action_horizon = config.action_horizon
+            policy.model.action_head.config.action_horizon = config.action_horizon
+            policy.model.action_head.action_horizon = config.action_horizon
+            print(f"  Model action_horizon: {old_ah} -> {config.action_horizon} (OVERRIDDEN)")
+        else:
+            print(f"  Model action_horizon: {policy.model.config.action_horizon}")
+
+        # Show current model RTC config
+        ah_config = policy.model.action_head.config
+        print(f"  Model RTC config:")
+        print(f"    inference_rtc_overlap_steps: {ah_config.inference_rtc_overlap_steps}")
+        print(f"    inference_rtc_frozen_steps: {ah_config.inference_rtc_frozen_steps}")
+        print(f"    rtc_ramp_rate: {ah_config.rtc_ramp_rate}")
+        print(f"  Note: RTC can also be set dynamically per-request via client options")
     elif config.dataset_path is not None:
         if config.modality_config_path is None:
             from gr00t.configs.data.embodiment_configs import MODALITY_CONFIGS

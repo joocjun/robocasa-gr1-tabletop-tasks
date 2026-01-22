@@ -12,6 +12,9 @@ import numpy as np
 import torch
 from transformers import AutoModel, AutoProcessor
 
+# Import processor class directly for loading
+from gr00t.model.gr00t_n1d6.processing_gr00t_n1d6 import Gr00tN1d6Processor
+
 from gr00t.data.embodiment_tags import EmbodimentTag
 from gr00t.data.interfaces import BaseProcessor
 from gr00t.data.types import MessageType, ModalityConfig, VLAStepData
@@ -85,7 +88,8 @@ class Gr00tPolicy(BasePolicy):
         self.model = model
 
         # Load the processor for input/output transformation
-        self.processor: BaseProcessor = AutoProcessor.from_pretrained(model_dir)
+        # Use Gr00tN1d6Processor directly instead of AutoProcessor for compatibility
+        self.processor: BaseProcessor = Gr00tN1d6Processor.from_pretrained(model_dir)
         self.processor.eval()
 
         # Store embodiment-specific configurations
@@ -338,7 +342,65 @@ class Gr00tPolicy(BasePolicy):
         collated_inputs = self.collate_fn(processed_inputs)
         collated_inputs = _rec_to_dtype(collated_inputs, dtype=torch.bfloat16)
 
-        # Step 4: Run model inference to predict actions
+        # Step 4: Extract prev_action for RTC if present in observation
+        # The client may send prev_action in two formats:
+        # 1. Nested: observation["action"] = {"right_arm_joints": ..., ...}
+        # 2. Flat: observation["action.right_arm_joints"] = ..., etc. (after ZMQ serialization)
+        action_dict = None
+        if "action" in observation and isinstance(observation["action"], dict) and observation["action"]:
+            # Nested format
+            action_dict = observation["action"]
+        else:
+            # Check for flat format: keys starting with "action."
+            flat_action_keys = [k for k in observation.keys() if k.startswith("action.")]
+            if flat_action_keys:
+                action_dict = {}
+                for key in flat_action_keys:
+                    # Strip "action." prefix
+                    clean_key = key.replace("action.", "", 1)
+                    action_dict[clean_key] = observation[key]
+
+        if action_dict:
+            # IMPORTANT: Use modality_config key order, NOT alphabetical sort!
+            # Alphabetical sort causes left/right arm action mismatch.
+            action_key_order = self.modality_configs["action"].modality_keys
+
+            # Stack action arrays along last dimension to form (B, T, D)
+            action_arrays = []
+            for key in action_key_order:
+                if key not in action_dict:
+                    continue
+                arr = action_dict[key]
+                if isinstance(arr, np.ndarray):
+                    # Ensure 3D shape (B, T, D) - add batch dim if needed
+                    if arr.ndim == 2:  # (T, D)
+                        arr = arr[np.newaxis, ...]  # (1, T, D)
+                    action_arrays.append(arr)
+            if action_arrays:
+                # Concatenate along action dimension: each is (B, T, d_i) -> (B, T, D)
+                prev_action_np = np.concatenate(action_arrays, axis=-1)
+                prev_action_tensor = torch.from_numpy(prev_action_np).to(
+                    device=self.model.device, dtype=torch.bfloat16
+                )
+                # collated_inputs has structure {"inputs": batch}, add action to the inner batch
+                collated_inputs["inputs"]["action"] = prev_action_tensor
+                print(f"[RTC] prev_action: shape={prev_action_tensor.shape}, order={list(action_key_order)}")
+
+        # Step 4.5: Extract RTC config from options if provided
+        # This allows client to dynamically set RTC parameters per request
+        if options:
+            rtc_config = {}
+            if "rtc_overlap_steps" in options:
+                rtc_config["overlap_steps"] = options["rtc_overlap_steps"]
+            if "rtc_frozen_steps" in options:
+                rtc_config["frozen_steps"] = options["rtc_frozen_steps"]
+            if "rtc_ramp_rate" in options:
+                rtc_config["ramp_rate"] = options["rtc_ramp_rate"]
+            if rtc_config:
+                collated_inputs["inputs"]["rtc_config"] = rtc_config
+                print(f"[Gr00tPolicy] RTC config from options: {rtc_config}")
+
+        # Step 5: Run model inference to predict actions
         with torch.inference_mode():
             model_pred = self.model.get_action(**collated_inputs)
         normalized_action = model_pred["action_pred"].float()
