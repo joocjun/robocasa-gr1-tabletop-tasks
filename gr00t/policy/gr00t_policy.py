@@ -365,26 +365,67 @@ class Gr00tPolicy(BasePolicy):
             # Alphabetical sort causes left/right arm action mismatch.
             action_key_order = self.modality_configs["action"].modality_keys
 
-            # Stack action arrays along last dimension to form (B, T, D)
+            # Re-normalize prev_action: client sends denormalized (physical units),
+            # but model operates in normalized space [-1, 1].
+            # Without re-normalization, denormalized values corrupt the denoising process.
+            batched_states_for_rtc = {}
+            for k in self.modality_configs["state"].modality_keys:
+                batched_states_for_rtc[k] = np.stack([s[k] for s in states], axis=0)  # (B, T, D)
+
+            # Process each batch item separately (apply_action expects (T, D) per key)
+            batch_size = next(iter(action_dict.values())).shape[0] if next(iter(action_dict.values())).ndim == 3 else 1
+            renormalized_batches = []
+            for b in range(batch_size):
+                # Extract per-key arrays for this batch item
+                single_action = {}
+                for key in action_key_order:
+                    if key not in action_dict:
+                        continue
+                    arr = action_dict[key]
+                    if arr.ndim == 3:  # (B, T, D)
+                        single_action[key] = arr[b]  # (T, D)
+                    else:  # (T, D)
+                        single_action[key] = arr
+
+                # Get state for this batch item (needed for relative action conversion)
+                single_state = {k: batched_states_for_rtc[k][b] for k in batched_states_for_rtc}
+
+                # apply_action: absolute→relative (if configured) + normalize
+                renormalized = self.processor.state_action_processor.apply_action(
+                    single_action, self.embodiment_tag.value, state=single_state
+                )
+                renormalized_batches.append(renormalized)
+
+            # Stack renormalized actions back into (B, T, D) concatenated form
             action_arrays = []
             for key in action_key_order:
-                if key not in action_dict:
+                if key not in renormalized_batches[0]:
                     continue
-                arr = action_dict[key]
-                if isinstance(arr, np.ndarray):
-                    # Ensure 3D shape (B, T, D) - add batch dim if needed
-                    if arr.ndim == 2:  # (T, D)
-                        arr = arr[np.newaxis, ...]  # (1, T, D)
-                    action_arrays.append(arr)
+                key_arrays = [rb[key] for rb in renormalized_batches]
+                stacked = np.stack(key_arrays, axis=0)  # (B, T, d_i)
+                action_arrays.append(stacked)
+
             if action_arrays:
-                # Concatenate along action dimension: each is (B, T, d_i) -> (B, T, D)
+                # Concatenate along action dimension: each is (B, T, d_i) -> (B, T, actual_dim)
                 prev_action_np = np.concatenate(action_arrays, axis=-1)
+                actual_dim = prev_action_np.shape[-1]
+
+                # Pad to max_action_dim (model expects full action_dim)
+                max_action_dim = self.model.config.max_action_dim
+                if actual_dim < max_action_dim:
+                    padded = np.zeros(
+                        (*prev_action_np.shape[:-1], max_action_dim),
+                        dtype=prev_action_np.dtype,
+                    )
+                    padded[..., :actual_dim] = prev_action_np
+                    prev_action_np = padded
+
                 prev_action_tensor = torch.from_numpy(prev_action_np).to(
                     device=self.model.device, dtype=torch.bfloat16
                 )
                 # collated_inputs has structure {"inputs": batch}, add action to the inner batch
                 collated_inputs["inputs"]["action"] = prev_action_tensor
-                print(f"[RTC] prev_action: shape={prev_action_tensor.shape}, order={list(action_key_order)}")
+                print(f"[RTC] prev_action (renormalized): shape={prev_action_tensor.shape}, order={list(action_key_order)}")
 
         # Step 4.5: Extract RTC config from options if provided
         # This allows client to dynamically set RTC parameters per request
