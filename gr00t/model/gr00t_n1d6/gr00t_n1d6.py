@@ -343,7 +343,7 @@ class Gr00tN1d6ActionHead(nn.Module):
 
         if rtc_overlap is not None and prev_actions is not None:
             overlap_steps = rtc_overlap
-            frozen_steps = rtc_frozen or 0
+            frozen_steps = rtc_frozen
 
             if prev_actions.shape[1] >= overlap_steps:
                 # Ensure prev_actions is on correct device/dtype
@@ -358,8 +358,8 @@ class Gr00tN1d6ActionHead(nn.Module):
                 actions[:, :overlap_steps, :full_overlap_segment.shape[-1]] = full_overlap_segment
 
                 use_rtc = True
-                # For frozen segment reference
                 frozen_segment_ref = full_overlap_segment[:, :frozen_steps, :]
+                print(f"[RTC] Active: overlap={overlap_steps}, frozen={frozen_steps}")
 
                 # Build velocity strength mask
                 # Frozen steps: 0.0 (no update)
@@ -375,16 +375,10 @@ class Gr00tN1d6ActionHead(nn.Module):
                         w_ramp = (w_ramp / w_ramp[-1].clamp_min(1e-8))[1:-1]
                         vel_strength[:, frozen_steps:overlap_steps, :] = w_ramp.view(1, -1, 1)
 
-                # Log RTC activation
-                print(
-                    f"[RTC] Activated: overlap={overlap_steps}, frozen={frozen_steps}, "
-                    f"ramp={overlap_steps - frozen_steps}, future={self.config.action_horizon - overlap_steps}"
-                )
             else:
-                # prev_actions doesn't have enough timesteps
                 print(
                     f"[RTC] Skipped: prev_actions has {prev_actions.shape[1]} steps, "
-                    f"need >= {overlap_steps} for overlap"
+                    f"need >= {overlap_steps}"
                 )
 
         dt = 1.0 / self.num_inference_timesteps

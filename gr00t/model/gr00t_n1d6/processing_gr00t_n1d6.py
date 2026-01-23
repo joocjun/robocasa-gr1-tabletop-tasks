@@ -480,9 +480,20 @@ class Gr00tN1d6Processor(BaseProcessor):
             "transformers_loading_kwargs", {"trust_remote_code": True}
         )
         pretrained_model_name_or_path = Path(pretrained_model_name_or_path)
+
+        # Check for processor files in both root and processor/ subdirectory
         config_file = pretrained_model_name_or_path / "processor_config.json"
+        if not config_file.exists():
+            config_file = pretrained_model_name_or_path / "processor" / "processor_config.json"
+
         statistics_file = pretrained_model_name_or_path / "statistics.json"
+        if not statistics_file.exists():
+            statistics_file = pretrained_model_name_or_path / "processor" / "statistics.json"
+
         embodiment_id_file = pretrained_model_name_or_path / "embodiment_id.json"
+        if not embodiment_id_file.exists():
+            embodiment_id_file = pretrained_model_name_or_path / "processor" / "embodiment_id.json"
+
         is_local = os.path.isdir(pretrained_model_name_or_path)
         if not is_local:
             config_file = Path(cached_file(pretrained_model_name_or_path, "processor_config.json"))
@@ -523,3 +534,4 @@ class Gr00tN1d6Processor(BaseProcessor):
 
 
 AutoProcessor.register("Gr00tN1d6", Gr00tN1d6Processor)
+AutoProcessor.register("Gr00tN1d6Processor", Gr00tN1d6Processor)  # Also register with full class name

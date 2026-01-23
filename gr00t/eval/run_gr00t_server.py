@@ -71,15 +71,6 @@ def main(config: ServerConfig):
     print(f"  Host: {config.host}")
     print(f"  Port: {config.port}")
 
-    # RTC config
-    if config.rtc_overlap_steps is not None:
-        print(f"  RTC enabled:")
-        print(f"    overlap_steps: {config.rtc_overlap_steps}")
-        print(f"    frozen_steps: {config.rtc_frozen_steps}")
-        print(f"    ramp_rate: {config.rtc_ramp_rate}")
-    else:
-        print(f"  RTC: disabled")
-
     # check if the model path exists
     if config.model_path is not None and config.model_path.startswith("/") and not os.path.exists(config.model_path):
         raise FileNotFoundError(f"Model path {config.model_path} does not exist")
@@ -98,7 +89,6 @@ def main(config: ServerConfig):
             policy.model.action_head.config.inference_rtc_overlap_steps = config.rtc_overlap_steps
             policy.model.action_head.config.inference_rtc_frozen_steps = config.rtc_frozen_steps
             policy.model.action_head.config.rtc_ramp_rate = config.rtc_ramp_rate
-            print(f"  Static RTC config applied to model")
 
         # Override action_horizon if specified
         if config.action_horizon is not None:
@@ -110,13 +100,6 @@ def main(config: ServerConfig):
         else:
             print(f"  Model action_horizon: {policy.model.config.action_horizon}")
 
-        # Show current model RTC config
-        ah_config = policy.model.action_head.config
-        print(f"  Model RTC config:")
-        print(f"    inference_rtc_overlap_steps: {ah_config.inference_rtc_overlap_steps}")
-        print(f"    inference_rtc_frozen_steps: {ah_config.inference_rtc_frozen_steps}")
-        print(f"    rtc_ramp_rate: {ah_config.rtc_ramp_rate}")
-        print(f"  Note: RTC can also be set dynamically per-request via client options")
     elif config.dataset_path is not None:
         if config.modality_config_path is None:
             from gr00t.configs.data.embodiment_configs import MODALITY_CONFIGS

@@ -342,10 +342,13 @@ class Gr00tPolicy(BasePolicy):
         collated_inputs = self.collate_fn(processed_inputs)
         collated_inputs = _rec_to_dtype(collated_inputs, dtype=torch.bfloat16)
 
+        # Precompute batched states (used by both RTC re-normalization and action decoding)
+        batched_states = {}
+        for k in self.modality_configs["state"].modality_keys:
+            batched_states[k] = np.stack([s[k] for s in states], axis=0)  # (B, T, D)
+
         # Step 4: Extract prev_action for RTC if present in observation
-        # The client may send prev_action in two formats:
-        # 1. Nested: observation["action"] = {"right_arm_joints": ..., ...}
-        # 2. Flat: observation["action.right_arm_joints"] = ..., etc. (after ZMQ serialization)
+        # Supports nested format (observation["action"]) or flat format (observation["action.*"])
         action_dict = None
         if "action" in observation and isinstance(observation["action"], dict) and observation["action"]:
             # Nested format
@@ -368,9 +371,6 @@ class Gr00tPolicy(BasePolicy):
             # Re-normalize prev_action: client sends denormalized (physical units),
             # but model operates in normalized space [-1, 1].
             # Without re-normalization, denormalized values corrupt the denoising process.
-            batched_states_for_rtc = {}
-            for k in self.modality_configs["state"].modality_keys:
-                batched_states_for_rtc[k] = np.stack([s[k] for s in states], axis=0)  # (B, T, D)
 
             # Process each batch item separately (apply_action expects (T, D) per key)
             batch_size = next(iter(action_dict.values())).shape[0] if next(iter(action_dict.values())).ndim == 3 else 1
@@ -388,7 +388,7 @@ class Gr00tPolicy(BasePolicy):
                         single_action[key] = arr
 
                 # Get state for this batch item (needed for relative action conversion)
-                single_state = {k: batched_states_for_rtc[k][b] for k in batched_states_for_rtc}
+                single_state = {k: batched_states[k][b] for k in batched_states}
 
                 # apply_action: absolute→relative (if configured) + normalize
                 renormalized = self.processor.state_action_processor.apply_action(
@@ -423,9 +423,7 @@ class Gr00tPolicy(BasePolicy):
                 prev_action_tensor = torch.from_numpy(prev_action_np).to(
                     device=self.model.device, dtype=torch.bfloat16
                 )
-                # collated_inputs has structure {"inputs": batch}, add action to the inner batch
                 collated_inputs["inputs"]["action"] = prev_action_tensor
-                print(f"[RTC] prev_action (renormalized): shape={prev_action_tensor.shape}, order={list(action_key_order)}")
 
         # Step 4.5: Extract RTC config from options if provided
         # This allows client to dynamically set RTC parameters per request
@@ -439,17 +437,13 @@ class Gr00tPolicy(BasePolicy):
                 rtc_config["ramp_rate"] = options["rtc_ramp_rate"]
             if rtc_config:
                 collated_inputs["inputs"]["rtc_config"] = rtc_config
-                print(f"[Gr00tPolicy] RTC config from options: {rtc_config}")
 
         # Step 5: Run model inference to predict actions
         with torch.inference_mode():
             model_pred = self.model.get_action(**collated_inputs)
         normalized_action = model_pred["action_pred"].float()
 
-        # Step 5: Decode actions from normalized space back to physical units
-        batched_states = {}
-        for k in self.modality_configs["state"].modality_keys:
-            batched_states[k] = np.stack([s[k] for s in states], axis=0)  # (B, T, D)
+        # Step 6: Decode actions from normalized space back to physical units
         unnormalized_action = self.processor.decode_action(
             normalized_action.cpu().numpy(), self.embodiment_tag, batched_states
         )

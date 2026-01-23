@@ -89,6 +89,11 @@ class Gr00tN1d6Config(PretrainedConfig):
     noise_s: float = 0.999
     num_timestep_buckets: int = 1000
 
+    # RTC (Real-Time Chunking) inference parameters
+    inference_rtc_overlap_steps: int | None = None  # Overlap steps for RTC inference (None = disabled)
+    inference_rtc_frozen_steps: int | None = None   # Number of steps to hard-freeze in RTC inference
+    rtc_ramp_rate: float = 10.0                     # Ramp rate for smooth transition in RTC
+
     # Training parameters
     tune_projector: bool = True
     tune_diffusion_model: bool = True
