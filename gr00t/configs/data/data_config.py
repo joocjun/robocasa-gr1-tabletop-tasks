@@ -51,6 +51,10 @@ class DataConfig:
         default_factory=lambda: MODALITY_CONFIGS
     )
 
+    # Paths to external Python files that register modality configs
+    # These files are loaded dynamically to register embodiment-specific configs
+    modality_config_paths: list[str] = field(default_factory=list)
+
     # Sharded dataset configuration
     download_cache: bool = False
     shard_size: int = 2**10

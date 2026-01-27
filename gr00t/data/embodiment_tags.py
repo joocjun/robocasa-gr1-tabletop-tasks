@@ -49,6 +49,16 @@ class EmbodimentTag(Enum):
     The Behavior R1 Pro robot.
     """
 
+    VITRA = "vitra"
+    """
+    The Vitra robot.
+    """
+
+    EGODEX = "egodex"
+    """
+    The Egodex robot.
+    """
+
     # New embodiment during post-training
     NEW_EMBODIMENT = "new_embodiment"
     """
