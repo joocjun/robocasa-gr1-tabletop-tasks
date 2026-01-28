@@ -73,7 +73,9 @@ class Config:
         stage = self.training.deepspeed_stage
 
         gr00t_dir = Path(__file__).parent.parent
-        if stage == 2:
+        if stage == 1:
+            config = json.load(open(gr00t_dir / "configs/deepspeed/zero1_config.json"))
+        elif stage == 2:
             config = json.load(open(gr00t_dir / "configs/deepspeed/zero2_config.json"))
         elif stage == 3:
             config = json.load(open(gr00t_dir / "configs/deepspeed/zero3_config.json"))
