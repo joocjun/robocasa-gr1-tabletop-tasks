@@ -76,6 +76,7 @@ class TrainingConfig:
     # Hardware
     num_gpus: int = 1
     dataloader_num_workers: int = 2
+    dataloader_pin_memory: bool = True
 
     # Data handling
     remove_unused_columns: bool = False
