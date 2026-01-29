@@ -92,6 +92,13 @@ class Gr00tN1d6Pipeline(ModelPipeline):
                     )
                 logging.info("mask_token not in checkpoint - initialized")
 
+            # Re-initialize action head with random weights if random_diffusion is enabled
+            if self.config.model.random_diffusion:
+                logging.info("random_diffusion=True: Re-initializing action head with random weights")
+                from gr00t.model.gr00t_n1d6.gr00t_n1d6 import Gr00tN1d6ActionHead
+                model.action_head = Gr00tN1d6ActionHead(model.config)
+                logging.info("Action head re-initialized with random weights")
+
         else:
             model = self.model_class(
                 self.config.model, transformers_loading_kwargs=self.transformers_loading_kwargs

@@ -23,7 +23,7 @@ dependencies = [
     "torch==2.7.0",
     "torchvision==0.22.0",
     "transformers==4.51.3",
-    "tyro==0.9.17",
+    "tyro==0.9.3",
     "flash-attn==2.7.4.post1",
     "click==8.1.8",
     "datasets==3.6.0",

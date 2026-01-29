@@ -50,6 +50,7 @@ class Gr00tN1d6Config(PretrainedConfig):
         False  # Global flag to enable per-embodiment sin/cos encoding
     )
     use_relative_action: bool = False
+    random_diffusion: bool = False  # Re-initialize diffusion model with random weights
 
     # Action head configuration parameters
     max_state_dim: int = 29  # Default from state_shape
