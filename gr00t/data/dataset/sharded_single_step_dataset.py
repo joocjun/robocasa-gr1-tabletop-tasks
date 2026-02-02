@@ -122,7 +122,7 @@ class ShardedSingleStepDataset(ShardedDataset):
         shard_size: int = 2**10,  # 1024 steps
         episode_sampling_rate: float = 0.1,
         seed: int = 42,
-        allow_padding: bool = False,
+        allow_padding: bool = True,
     ):
         """Initialize single-step dataset with sharding configuration."""
         super().__init__(dataset_path)
@@ -206,9 +206,19 @@ class ShardedSingleStepDataset(ShardedDataset):
         self.shard_lengths = shard_lengths
 
     def get_effective_episode_length(self, episode_index: int) -> int:
-        """Get the effective episode length accounting for action horizon."""
+        """Get the effective episode length accounting for action horizon.
+
+        When allow_padding is True, all timesteps are included in training
+        (padding handles out-of-bounds indices). When False, the last
+        (action_horizon - 1) timesteps are excluded to avoid boundary issues.
+        """
         original_length = self.episode_loader.get_episode_length(episode_index)
-        return max(0, original_length - self.action_horizon + 1)
+        if self.allow_padding:
+            # Include all timesteps - padding will handle boundary
+            return original_length
+        else:
+            # Exclude last (action_horizon - 1) timesteps
+            return max(0, original_length - self.action_horizon + 1)
 
     def __len__(self):
         """Return the number of shards in the dataset."""
