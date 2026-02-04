@@ -1,18 +1,18 @@
 #!/bin/bash
-#SBATCH --job-name=egodex-human-data-pretrain
-#SBATCH --output=slurm-logs/%A_%a-egodex-human-data-pretrain.out
-#SBATCH --error=slurm-logs/%A_%a-egodex-human-data-pretrain.err
-#SBATCH --partition=h100
+#SBATCH --job-name=common_v&egodex-human-data-pretrain
+#SBATCH --output=slurm-logs/%A_%a-common_v&egodex-human-data-pretrain.out
+#SBATCH --error=slurm-logs/%A_%a-common_v&egodex-human-data-pretrain.err
+#SBATCH --partition=h100,sejune,rlwrld
 #SBATCH --exclude=worker-node1001
 #SBATCH --gpus-per-node=8
 #SBATCH --nodes=1
 
 # Activate the virtual environment
 source /rlwrld1/home/sejune/gr00t-n16/.venv/bin/activate
-BASE_PATH=/rlwrld1/home/sejune/gr00t
-OUTPUT_DIR=${BASE_PATH}/checkpoints/egodex_pretrain${SLURM_JOB_ID}
+BASE_PATH=/rlwrld1/home/sejune/gr00t-n16
+OUTPUT_DIR=${BASE_PATH}/pretrain_checkpoints/egodex_and_vitra_human_common_tag_pretrain/${SLURM_JOB_ID}
 # Dataset path (modify this to your dataset)
-CONFIG_PATH=runner/pretrain/egodex_and_vitra_dataset.yaml
+CONFIG_PATH=runner/pretrain/egodex_and_vitra_dataset_common_tag.yaml
 
 
 # Check GPUs
@@ -38,8 +38,10 @@ export FI_EFA_USE_HUGE_PAGE=0 # Huge Page 비활성화
 export CUDA_DEVICE_ORDER=PCI_BUS_ID # GPU 순서를 PCI 버스 ID로 고정
 export NCCL_IGNORE_CPU_AFFINITY=1 # NCCL의 CPU affinity 자동 설정 무시
 export NCCL_DEBUG=ERROR # 디버깅 시에는 INFO로 설정 안정화 후 ERROR로 변경
-export NCCL_TIMEOUT=1800 # 통신 타임아웃을 30분으로 연장
+export NCCL_TIMEOUT=7200 # 통신 타임아웃을 2시간으로 연장 (stats generation이 오래 걸림)
 export TORCH_NCCL_BLOCKING_WAIT=1 # Blocking wait으로 CPU 사용률 감소
+export TORCH_DISTRIBUTED_DEBUG=OFF
+export NCCL_ASYNC_ERROR_HANDLING=1
 export NCCL_CROSS_NIC=1
 export CUDA_DEVICE_MAX_CONNECTIONS=1
 # ==========================================
@@ -71,6 +73,7 @@ torchrun \
 --rdzv_id=\$SLURM_JOB_ID \
 --rdzv_backend=c10d \
 --rdzv_endpoint=$head_node_ip:29500 \
+--rdzv_conf=timeout=7200 \
 gr00t/experiment/launch_train.py \
 --load-config-path $CONFIG_PATH \
 --training.num-gpus ${SLURM_GPUS_PER_NODE} \

@@ -138,6 +138,8 @@ data:
   shuffle: true
   seed: 42
   subsample_ratio: 1.0
+  allow_padding: true
+
 
 
 model:

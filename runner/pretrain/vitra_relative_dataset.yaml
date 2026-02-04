@@ -1,0 +1,54 @@
+
+data:
+  # Paths to Python files that register modality configs
+  modality_config_paths:
+    - "/rlwrld1/home/sejune/gr00t-n16/configs/vitra_allex_relative_config.py"
+
+  datasets:
+    # Dataset 1: Primary VITRA dataset
+    - dataset_paths:
+        - "/workspace/project/datasets/vitra_RobotName.ALLEX_multi_high_zed_mini_30_left_v4_lerobot/allex/224x224/"
+        - "/workspace/project/datasets/vitra_RobotName.ALLEX_multi_high_zed_mini_30_left_v4_lerobot/allex/224x298/"
+        - "/workspace/project/datasets/vitra_RobotName.ALLEX_multi_high_zed_mini_30_left_v4_lerobot/allex/298x224/"
+        - "/workspace/project/datasets/vitra_RobotName.ALLEX_multi_high_zed_mini_30_left_v4_lerobot/allex/398x224/"
+      embodiment_tag: "vitra"
+      mix_ratio: 1.0
+      dataset_type: "physical_embodiment"
+  
+
+  # General data config options
+  shuffle: true
+  seed: 42
+  subsample_ratio: 1.0
+  allow_padding: true
+
+
+model:
+  # Model settings (same as finetuning)
+  load_bf16: false
+  reproject_vision: false
+  eagle_collator: true
+  model_name: "nvidia/Eagle-Block2A-2B-v2"
+  backbone_trainable_params_fp32: true
+  tune_llm: false
+  tune_visual: false
+  tune_projector: true
+  tune_diffusion_model: true
+  state_dropout_prob: 0.4
+  random_diffusion: true
+
+
+training:
+  # These can also be overridden via CLI
+  start_from_checkpoint: "nvidia/GR00T-N1.6-3B"
+  optim: "adamw_torch"
+  global_batch_size: 1024
+  learning_rate: 1.0e-4
+  max_steps: 120000
+  warmup_ratio: 0.05
+  weight_decay: 1.0e-5
+  save_steps: 20000
+  save_total_limit: 6
+  dataloader_num_workers: 4
+  use_wandb: true
+  wandb_project: "vitra-pretrain-gr00t-n1d6"

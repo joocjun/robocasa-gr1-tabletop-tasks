@@ -27,23 +27,40 @@ def load_modality_configs(config_paths: list[str]) -> None:
             raise FileNotFoundError(f"Modality config not found: {config_path}")
 
 
+def _prescan_config_path() -> Path | None:
+    """Pre-scan sys.argv for --load-config-path before tyro parses.
+
+    This lets us load the YAML *first* and feed it as the default to a
+    single tyro.cli() call, so CLI args cleanly override YAML values
+    without a second tyro pass that could reset fields to class defaults.
+    """
+    args = sys.argv[1:]
+    for i, arg in enumerate(args):
+        if arg == "--load-config-path" and i + 1 < len(args):
+            return Path(args[i + 1])
+        if arg.startswith("--load-config-path="):
+            return Path(arg.split("=", 1)[1])
+    return None
+
+
 if __name__ == "__main__":
     # Set LOGURU_LEVEL environment variable if not already set (default: INFO)
     if "LOGURU_LEVEL" not in os.environ:
         os.environ["LOGURU_LEVEL"] = "INFO"
-    # Use tyro for clean CLI
-    config = tyro.cli(Config, default=get_default_config(), description=__doc__)
-    # Load config from path if provided
-    if config.load_config_path:
-        assert Path(config.load_config_path).exists(), (
-            f"Config path does not exist: {config.load_config_path}"
-        )
-        config = config.load(Path(config.load_config_path))  # inplace loading
-        config.load_config_path = None
-        logging.info(f"Loaded config from {config.load_config_path}")
 
-        # Override with command-line.
-        config = tyro.cli(Config, default=config, description=__doc__)
+    # If a YAML config path is provided, load it first so that its values
+    # become the defaults for the single tyro.cli() call below.  This avoids
+    # the previous double-parse issue where a second tyro.cli() could silently
+    # overwrite YAML-provided values (e.g. random_diffusion) with class defaults.
+    default_config = get_default_config()
+    config_path = _prescan_config_path()
+    if config_path is not None:
+        assert config_path.exists(), f"Config path does not exist: {config_path}"
+        default_config = default_config.load(config_path)
+        logging.info(f"Loaded default config from {config_path}")
+
+    # Single tyro.cli() call – CLI args override the (possibly YAML-loaded) defaults.
+    config = tyro.cli(Config, default=default_config, description=__doc__)
 
     # Load external modality configs specified in YAML
     if config.data.modality_config_paths:
