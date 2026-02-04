@@ -80,4 +80,4 @@ gr1_config = {
 }
 
 # Register with GR1 embodiment tag
-register_modality_config(gr1_config, embodiment_tag=EmbodimentTag.GR1)
+register_modality_config(gr1_config, embodiment_tag=EmbodimentTag.GR1_HUMAN)

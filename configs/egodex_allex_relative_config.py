@@ -86,4 +86,4 @@ allex_egomono_ck40_config_relative = {
     ),
 }
 
-register_modality_config(allex_egomono_ck40_config_relative, embodiment_tag=EmbodimentTag.EGODEX)
+register_modality_config(allex_egomono_ck40_config_relative, embodiment_tag=EmbodimentTag.ALLEX_HUMAN)

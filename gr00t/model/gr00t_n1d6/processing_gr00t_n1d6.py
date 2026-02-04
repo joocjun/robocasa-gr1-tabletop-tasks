@@ -43,6 +43,9 @@ EMBODIMENT_TAG_TO_PROJECTOR_INDEX = {
     "new_embodiment": 10,
     "vitra": 3,
     "egodex": 4,
+    "gr1_human": 5,
+    "allex_human": 6,
+    "agibot": 7,
 }
 
 

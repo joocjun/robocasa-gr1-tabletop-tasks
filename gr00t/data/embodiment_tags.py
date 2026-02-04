@@ -59,6 +59,21 @@ class EmbodimentTag(Enum):
     The Egodex robot.
     """
 
+    GR1_HUMAN = "gr1_human"
+    """
+    The GR1 human robot.
+    """
+
+    ALLEX_HUMAN = "allex_human"
+    """
+    The Allex human robot.
+    """
+
+    AGIBOT = "agibot"
+    """
+    The Agibot robot.
+    """
+
     # New embodiment during post-training
     NEW_EMBODIMENT = "new_embodiment"
     """
