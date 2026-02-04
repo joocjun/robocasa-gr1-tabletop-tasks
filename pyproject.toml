@@ -48,6 +48,10 @@ tensorrt = [
     "onnx>=1.20.0",
     "tensorrt>=10.14.1.48.post1",
 ]
+allex = [
+    "allex-sim-client @ git+ssh://git@github.com/RLWRLD/rlwrld_isaac#subdirectory=source/allex_sim_client",
+    "h5py",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]
