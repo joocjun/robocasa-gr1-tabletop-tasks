@@ -68,6 +68,7 @@ if __name__ == "__main__":
     config.model.model_name = "nvidia/Eagle-Block2A-2B-v2"
     config.model.backbone_trainable_params_fp32 = True
     config.model.use_relative_action = True
+    config.model.random_diffusion = ft_config.random_diffusion
 
     config.training.start_from_checkpoint = ft_config.base_model_path
     config.training.optim = "adamw_torch"
@@ -83,10 +84,14 @@ if __name__ == "__main__":
     config.training.max_steps = ft_config.max_steps
     config.training.weight_decay = ft_config.weight_decay
     config.training.warmup_ratio = ft_config.warmup_ratio
-    config.training.wandb_project = "finetune-gr00t-n1d6"
+    config.training.wandb_project = ft_config.wandb_project
+    if ft_config.experiment_name is not None:
+        config.training.experiment_name = ft_config.experiment_name
 
     config.data.shard_size = ft_config.shard_size
     config.data.episode_sampling_rate = ft_config.episode_sampling_rate
     config.data.num_shards_per_epoch = ft_config.num_shards_per_epoch
+    config.data.allow_padding = ft_config.allow_padding
+    config.data.override_pretraining_statistics = ft_config.override_pretraining_statistics
 
     run(config)

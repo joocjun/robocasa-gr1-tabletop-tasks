@@ -1,0 +1,97 @@
+#!/bin/bash
+# bash examples/robocasa-gr1-tabletop-tasks/launch_eval.sh <CHECKPOINT_PATH>
+mkdir -p slurm-logs
+
+# Default values
+BASE_PATH=$(pwd)
+VENV_PATH=${BASE_PATH}/.venv
+
+# Parse arguments
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --checkpoint)
+      MODEL_PATH="$2"
+      shift # past argument
+      shift # past value
+      ;;
+    --base-path)
+      BASE_PATH="$2"
+      shift # past argument
+      shift # past value
+      ;;
+    --venv-path)
+      VENV_PATH="$2"
+      shift # past argument
+      shift # past value
+      ;;
+    *)
+      # Assume positional argument is checkpoint path if not already set
+      if [ -z "$MODEL_PATH" ]; then
+          MODEL_PATH="$1"
+      else
+          echo "Unknown argument: $1"
+      fi
+      shift
+      ;;
+  esac
+done
+
+if [ -z "$MODEL_PATH" ]; then
+    MODEL_PATH="nvidia/GR00T-N1.6-3B"
+fi
+
+if [ ! -d "$MODEL_PATH" ] && [ "$MODEL_PATH" != "nvidia/GR00T-N1.6-3B" ]; then
+  echo "Error: Checkpoint path $MODEL_PATH does not exist."
+  exit 1
+fi
+MODEL_NAME=$(basename "$MODEL_PATH")
+DATE_STR=$(date +%Y-%m-%d_%H-%M-%S)
+
+# Define Result Directory with Model Name and Date
+RESULT_DIR="examples/robocasa-gr1-tabletop-tasks/results/${MODEL_NAME}_${DATE_STR}"
+mkdir -p "$RESULT_DIR"
+
+export MODEL_PATH
+export RESULT_DIR
+
+echo "Launching Evaluation"
+echo "Model: $MODEL_PATH"
+echo "Results Dir: $RESULT_DIR"
+
+# Auto-detect BASE_PATH if not set
+if [ -z "$BASE_PATH" ]; then
+    BASE_PATH=$(pwd)
+fi
+if [ -z "$VENV_PATH" ]; then
+    VENV_PATH=${BASE_PATH}/.venv
+fi
+
+export BASE_PATH
+export VENV_PATH
+
+# Submit Array Job
+echo "Submitting Array Job..."
+JOB_ID=$(sbatch --parsable --export=ALL examples/robocasa-gr1-tabletop-tasks/eval_gr1_slurm.sh)
+JOB_ID=$(echo "$JOB_ID" | cut -d';' -f1) # Sanitize Job ID (in case of cluster name)
+
+if [ -z "$JOB_ID" ]; then
+    echo "Error: Failed to submit array job."
+    exit 1
+fi
+echo "Array Job ID: $JOB_ID"
+
+# Submit Report Job with Dependency (explicit per-task dependency to avoid array job resolution bug)
+echo "Submitting Report Job (dependent on $JOB_ID)..."
+DEP_STR=$(printf "afterany"; for i in $(seq 0 23); do printf ":${JOB_ID}_%d" $i; done)
+REPORT_JOB_ID=$(sbatch --parsable --dependency=$DEP_STR --export=ALL examples/robocasa-gr1-tabletop-tasks/finalize_report_slurm.sh)
+REPORT_JOB_ID=$(echo "$REPORT_JOB_ID" | cut -d';' -f1) # Sanitize Job ID
+
+if [ -z "$REPORT_JOB_ID" ]; then
+    echo "Error: Failed to submit report job."
+    exit 1
+fi
+echo "Report Job ID: $REPORT_JOB_ID"
+
+echo "Jobs submitted successfully."
+echo "Use 'squeue -u $USER' to check status."
+

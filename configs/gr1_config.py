@@ -12,7 +12,7 @@ from gr00t.data.types import (
 gr1_config = {
     "video": ModalityConfig(
         delta_indices=[0],
-        modality_keys=["camera_ego_left"],
+        modality_keys=["camera_ego_left"], # "camera_ego_left" is the key in the dataset
     ),
     "state": ModalityConfig(
         delta_indices=[0],

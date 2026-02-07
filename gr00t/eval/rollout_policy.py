@@ -6,6 +6,7 @@ from pathlib import Path
 import time
 from typing import Any
 import uuid
+import json
 
 from gr00t.data.embodiment_tags import EmbodimentTag
 from gr00t.eval.sim.env_utils import get_embodiment_tag_from_env_name
@@ -416,15 +417,18 @@ def run_gr00t_sim_policy(
     policy_client_port: int | None = None,
     n_envs: int = 8,
     n_action_steps: int = 8,
+    video_dir: str | None = None,
 ):
     embodiment_tag = get_embodiment_tag_from_env_name(env_name)
 
-    if model_path:
-        video_dir = (
-            f"/tmp/sim_eval_videos_{model_path.split('/')[-3]}_ac{n_action_steps}_{uuid.uuid4()}"
-        )
-    else:
-        video_dir = f"/tmp/sim_eval_videos_{env_name}_ac{n_action_steps}_{uuid.uuid4()}"
+    if video_dir is None:
+        if model_path:
+            video_dir = (
+                f"/tmp/sim_eval_videos_{model_path.split('/')[-3]}_ac{n_action_steps}_{uuid.uuid4()}"
+            )
+        else:
+            video_dir = f"/tmp/sim_eval_videos_{env_name}_ac{n_action_steps}_{uuid.uuid4()}"
+    
     if env_name.startswith("sim_behavior_r1_pro"):
         # BEHAVIOR sim will crash if decord is imported in video_utils.py
         video_dir = None
@@ -473,6 +477,8 @@ if __name__ == "__main__":
     )
     parser.add_argument("--n_envs", type=int, default=8)
     parser.add_argument("--n_action_steps", type=int, default=8)
+    parser.add_argument("--output_path", type=str, default=None, help="Path to save results JSON")
+    parser.add_argument("--video_dir", type=str, default=None, help="Directory to save videos")
 
     args = parser.parse_args()
 
@@ -495,6 +501,19 @@ if __name__ == "__main__":
         policy_client_port=args.policy_client_port,
         n_envs=args.n_envs,
         n_action_steps=args.n_action_steps,
+        video_dir=args.video_dir,
     )
     print("results: ", results)
-    print("success rate: ", np.mean(results[1]))
+    success_rate = np.mean(results[1])
+    print("success rate: ", success_rate)
+
+    if args.output_path:
+        output_data = {
+            "task": results[0],
+            "success_rate": float(success_rate),
+            "num_episodes": len(results[1]),
+            "successes": [bool(s) for s in results[1]]
+        }
+        with open(args.output_path, "w") as f:
+            json.dump(output_data, f, indent=4)
+        print(f"Results saved to {args.output_path}")

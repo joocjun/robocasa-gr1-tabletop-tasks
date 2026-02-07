@@ -14,6 +14,7 @@ class FinetuneConfig:
     modality configuration. It controls model tuning options, data augmentation,
     and training hyperparameters.
     """
+    
 
     # --- Data and Model Paths ---
     base_model_path: str
@@ -31,6 +32,12 @@ class FinetuneConfig:
     If None, use the pre-registered modality config in `gr00t/configs/data/embodiment_configs.py`. 
     """
 
+    experiment_name: str | None = None
+    """Name of the experiment (and wandb run name if use_wandb is True)."""
+
+    wandb_project: str = "finetune-gr00t-n1d6"
+    """Name of the wandb project."""
+
     # --- Model Tuning Flags ---
     tune_llm: bool = False
     """If True, fine-tune the language model (LLM) backbone during training."""
@@ -43,6 +50,9 @@ class FinetuneConfig:
 
     tune_diffusion_model: bool = True
     """If True, fine-tune the diffusion-based action decoder (if present in the model)."""
+
+    random_diffusion: bool = False
+    """If True, re-init diffusion model with random weights."""
 
     state_dropout_prob: float = 0.0
     """
@@ -116,3 +126,9 @@ class FinetuneConfig:
 
     num_shards_per_epoch: int = int(1e5)
     """Number of shards to use for the dataset. reduce this number if vram is limited."""
+
+    allow_padding: bool = True
+    """If True, allow padding of trajectories to the maximum length."""
+
+    override_pretraining_statistics: bool = False
+    """If True, override the pretraining statistics."""

@@ -1,0 +1,232 @@
+#!/bin/bash
+#SBATCH --job-name "gr1_tabletop N1.6 ablation"
+#SBATCH --output=slurm-logs/%A_%a-gr1_tabletop_N1.6_ablation.out
+#SBATCH --error=slurm-logs/%A_%a-gr1_tabletop_N1.6_ablation.err
+#SBATCH --partition=h100,rlwrld,sejune
+#SBATCH --exclude=worker-node1001
+#SBATCH --gpus-per-node=4
+#SBATCH --array=0-4
+#SBATCH --nodes=1
+
+'''
+sbatch runner/finetune/gr1/finetune_gr1_tabletop.sh \
+    --base-path /rlwrld1/home/sejune/gr00t-n16 \
+    --dataset-path /workspace/project/heeseung_datasets/gr1_mg_gr00t_2400 \
+    --venv-path /rlwrld1/home/sejune/gr00t-n16/.venv
+'''
+
+# Check GPUs
+nvidia-smi
+echo "Number of CPUs: $(nproc)"
+NUM_GPUS=${SLURM_GPUS_PER_NODE}
+echo "Number of GPUs: $NUM_GPUS"
+
+export MKL_NUM_THREADS=8
+export OMP_NUM_THREADS=8
+
+# Parse command line arguments
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --base-path)
+      BASE_PATH="$2"
+      shift # past argument
+      shift # past value
+      ;;
+    --dataset-path)
+      DATASET_PATH="$2"
+      shift # past argument
+      shift # past value
+      ;;
+    --venv-path)
+      VENV_PATH="$2"
+      shift # past argument
+      shift # past value
+      ;;
+    *)
+      # unknowns causes an error or can be ignored/passed through
+      # For now, let's ignore or print warning
+      echo "Unknown argument: $1"
+      shift
+      ;;
+  esac
+done
+
+if [ -z "$BASE_PATH" ]; then
+    BASE_PATH=$(pwd)
+    echo "BASE_PATH not set, defaulting to current directory: $BASE_PATH"
+fi
+
+# Activate the virtual environment
+if [ -z "$VENV_PATH" ]; then
+    VENV_PATH=${BASE_PATH}/.venv
+fi
+if [ -f "$VENV_PATH/bin/activate" ]; then
+    source $VENV_PATH/bin/activate
+else
+    echo "Warning: Virtual environment not found at $VENV_PATH"
+fi
+
+# Dataset path
+if [ -z "$DATASET_PATH" ]; then
+    # Default path, specific to current environment but overridable
+    DATASET_PATH=/workspace/project/heeseung_datasets/gr1_mg_gr00t_2400
+    echo "DATASET_PATH not set, defaulting to: $DATASET_PATH"
+fi
+
+
+BASE_MODEL_PATH=nvidia/GR00T-N1.6-3B
+
+## Training Configs
+GLOBAL_BATCH_SIZE=512
+GRADIENT_ACCUMULATION_STEPS=2
+LEARNING_RATE=1e-4
+MAX_STEPS=60000
+SAVE_STEPS=10000
+SAVE_TOTAL_LIMIT=5
+DATALOADER_NUM_WORKERS=8
+TUNE_VISUAL=true
+TUNE_VISUAL_FLAG=""
+
+RANDOM_DIFFUSION=false
+RANDOM_DIFFUSION_FLAG=""
+
+OVERRIDE_PRETRAINING_STATISTICS=true
+OVERRIDE_PRETRAINING_STATISTICS_FLAG=""
+
+
+
+
+
+SLURM_ARRAY_ID=${SLURM_ARRAY_TASK_ID}
+# Dataset path (modify this to your dataset)
+
+
+if [ $SLURM_ARRAY_ID -eq 0 ]; then ## Vanilla
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=false
+elif [ $SLURM_ARRAY_ID -eq 1 ]; then ## Ablation: No visual tuning
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=false
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=false
+elif [ $SLURM_ARRAY_ID -eq 2 ]; then ## Ablation: Random diffusion
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+elif [ $SLURM_ARRAY_ID -eq 3 ]; then ## Ablation: Override pretraining statistics
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=true
+    RANDOM_DIFFUSION=false
+elif [ $SLURM_ARRAY_ID -eq 4 ]; then ## Ablation: New embodiment
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="NEW_EMBODIMENT"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=false
+fi
+
+
+
+
+if [ "$TUNE_VISUAL" = true ]; then
+    TUNE_VISUAL_FLAG="--tune-visual"
+fi
+
+if [ "$RANDOM_DIFFUSION" = true ]; then
+    RANDOM_DIFFUSION_FLAG="--random-diffusion"
+fi
+
+if [ "$OVERRIDE_PRETRAINING_STATISTICS" = true ]; then
+    OVERRIDE_PRETRAINING_STATISTICS_FLAG="--override-pretraining-statistics"
+fi
+
+## BASE_MODEL_PATH.split('/')[-1]
+BASE_MODEL_NAME=${BASE_MODEL_PATH##*/}
+TRUE_BATCH_SIZE=$((GLOBAL_BATCH_SIZE * GRADIENT_ACCUMULATION_STEPS))
+EXPERIMENT_NAME=${BASE_MODEL_NAME}_BS${TRUE_BATCH_SIZE}_LR${LEARNING_RATE}_MAX${MAX_STEPS}_RD${RANDOM_DIFFUSION_FLAG}_TV${TUNE_VISUAL_FLAG}_ET${EMBODIMENT_TAG}_OP${OVERRIDE_PRETRAINING_STATISTICS_FLAG}
+OUTPUT_DIR=${BASE_PATH}/finetune_checkpoints/gr1_tabletop/${EXPERIMENT_NAME}/${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}
+
+
+
+
+MASTER_PORT=$((29500 + SLURM_ARRAY_TASK_ID))
+echo "Using MASTER_PORT=$MASTER_PORT"
+
+# Run finetuning
+uv run torchrun --nproc_per_node=$NUM_GPUS --rdzv_endpoint=localhost:$MASTER_PORT gr00t/experiment/launch_finetune.py \
+    --base-model-path $BASE_MODEL_PATH \
+    --dataset-path $DATASET_PATH \
+    --embodiment-tag $EMBODIMENT_TAG \
+    --modality-config-path $MODALITY_CONFIG \
+    --num-gpus $NUM_GPUS \
+    --output-dir $OUTPUT_DIR \
+    --global-batch-size $GLOBAL_BATCH_SIZE \
+    --gradient-accumulation-steps $GRADIENT_ACCUMULATION_STEPS \
+    --learning-rate $LEARNING_RATE \
+    --max-steps $MAX_STEPS \
+    --save-steps $SAVE_STEPS \
+    --save-total-limit $SAVE_TOTAL_LIMIT \
+    --dataloader-num-workers $DATALOADER_NUM_WORKERS \
+    --use-wandb \
+    --wandb-project "finetune-gr00t-n1d6-gr1-tabletop" \
+    --experiment-name ${EXPERIMENT_NAME}_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID} \
+    --color-jitter-params brightness 0.2 contrast 0.2 saturation 0.2 hue 0.1 \
+    $RANDOM_DIFFUSION_FLAG \
+    $OVERRIDE_PRETRAINING_STATISTICS_FLAG
+    
+## (optional) launch evaluation for all checkpoints
+RET_CODE=$?
+REPEATS=5
+
+if [ $RET_CODE -eq 0 ]; then
+    echo "Finetuning finished successfully."
+    # Find all checkpoints
+    # OUTPUT_DIR is the directory where checkpoints are saved.
+    # We expect subdirectories like checkpoint-1000, checkpoint-2000...
+    
+    # Use sort -V to order them correctly
+    CHECKPOINTS=$(ls -d ${OUTPUT_DIR}/checkpoint-* 2>/dev/null | sort -V)
+    
+    if [ -n "$CHECKPOINTS" ]; then
+        echo "Found checkpoints:"
+        echo "$CHECKPOINTS"
+        
+        for CHECKPOINT in $CHECKPOINTS; do
+            echo "Launching evaluation for: $CHECKPOINT"
+            # Assuming examples/ is in BASE_PATH or current working directory.
+            # launch_eval.sh calls eval_gr1_slurm.sh using relative path examples/...
+            # So we should call it from the project root.
+            
+            # We are on a compute node. We need to be careful about where we are.
+            # sbatch usually keeps CWD.
+            
+            # We are on a compute node. We need to be careful about where we are.
+            # sbatch usually keeps CWD.
+            
+            for i in $(seq 1 $REPEATS); do
+                bash examples/robocasa-gr1-tabletop-tasks/launch_eval.sh \
+                    --checkpoint "$CHECKPOINT" \
+                    --base-path "$BASE_PATH" \
+                    --venv-path "$VENV_PATH"
+            done
+        done
+    else
+        echo "No checkpoint found in $OUTPUT_DIR"
+    fi
+else
+    echo "Finetuning failed with error code $RET_CODE"
+    exit $RET_CODE
+fi
+    
+
+
+
+

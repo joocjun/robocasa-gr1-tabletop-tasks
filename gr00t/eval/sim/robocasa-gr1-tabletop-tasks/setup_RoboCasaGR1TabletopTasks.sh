@@ -8,7 +8,7 @@ ROBOCASA_GR1_TABLETOP_TASKS_REPO="$PROJECT_REPO/external_dependencies/robocasa-g
 UV_ENV="$SCRIPT_DIR/robocasa_uv"
 
 # Optional: if you want to avoid hardlink warnings with uv cache
-# export UV_LINK_MODE=copy
+export UV_LINK_MODE=copy
 
 git submodule update --init $ROBOCASA_GR1_TABLETOP_TASKS_REPO
 
@@ -29,22 +29,26 @@ uv pip install torch==2.5.1 torchvision==0.20.1
 
 # Preinstall flash-attn to avoid builds inside other installs.
 # Guard it to Linux only (flash-attn not supported on macOS).
+# IMPORTANT: Use --no-binary to build from source, avoiding ABI incompatibility
+# with pre-built wheels that may be compiled against a different PyTorch version.
 INSTALL_FLASH_ATTN=${INSTALL_FLASH_ATTN:-1}
 if [[ "$(uname -s)" == "Linux" && "$INSTALL_FLASH_ATTN" == "1" ]]; then
-  uv pip install --no-build-isolation flash-attn==2.7.4.post1 || echo "flash-attn install skipped/failed; continuing"
+  uv pip install --no-build-isolation --no-binary flash-attn flash-attn==2.7.4.post1 || echo "flash-attn install skipped/failed; continuing"
 else
   echo "Skipping flash-attn (non-Linux or INSTALL_FLASH_ATTN=0)"
 fi
 
 # Core sim deps: robosuite first (as per README), then this repo editable
 # README: https://github.com/robocasa/robocasa-gr1-tabletop-tasks
-uv pip install "git+https://github.com/ARISE-Initiative/robosuite.git@master"
+uv pip install "git+https://github.com/ARISE-Initiative/robosuite.git@v1.5.1"
 
 # The repo’s requirements.txt only contains "-e .", so just install editable.
 uv pip install -e "$ROBOCASA_GR1_TABLETOP_TASKS_REPO" --config-settings editable_mode=compat
 
 # Optional: your eval stack uses gymnasium
-uv pip install gymnasium==0.29.1 pydantic av==15.0.0 zmq transformers==4.51.3 msgpack==1.1.0 msgpack-numpy==0.4.8
+# NOTE: pandas, diffusers, dm-tree, albumentations, and others are required by gr00t
+# but installed with --no-deps, so include them explicitly here.
+uv pip install gymnasium==0.29.1 pydantic av==15.0.0 zmq transformers==4.51.3 msgpack==1.1.0 msgpack-numpy==0.4.8 tyro pandas diffusers dm-tree albumentations lmdb peft click datasets matplotlib omegaconf wandb scipy
 
 # Make your project importable without re-resolving deps
 uv pip install --editable "$PROJECT_REPO" --no-deps
@@ -68,7 +72,7 @@ uv pip install --editable "$PROJECT_REPO" --no-deps
 # PY
 
 # Assets (per README)
-python "$ROBOCASA_GR1_TABLETOP_TASKS_REPO/robocasa/scripts/download_tabletop_assets.py" -y
+# python "$ROBOCASA_GR1_TABLETOP_TASKS_REPO/robocasa/scripts/download_tabletop_assets.py" -y
 
 # Sanity import
 python - <<'PY'
