@@ -193,7 +193,7 @@ if [ $RET_CODE -eq 0 ]; then
     # We expect subdirectories like checkpoint-1000, checkpoint-2000...
     
     # Use sort -V to order them correctly
-    CHECKPOINTS=$(ls -d ${OUTPUT_DIR}/checkpoint-* 2>/dev/null | sort -V)
+    CHECKPOINTS=$(find ${OUTPUT_DIR} -maxdepth 2 -type d -name 'checkpoint-*' 2>/dev/null | sort -V)
     
     if [ -n "$CHECKPOINTS" ]; then
         echo "Found checkpoints:"
