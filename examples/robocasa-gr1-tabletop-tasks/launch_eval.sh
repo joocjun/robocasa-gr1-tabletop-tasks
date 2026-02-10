@@ -44,15 +44,23 @@ if [ ! -d "$MODEL_PATH" ] && [ "$MODEL_PATH" != "nvidia/GR00T-N1.6-3B" ]; then
   echo "Error: Checkpoint path $MODEL_PATH does not exist."
   exit 1
 fi
-MODEL_NAME=$(basename "$MODEL_PATH")
-DATE_STR=$(date +%Y-%m-%d_%H-%M-%S)
+CHECKPOINT_NAME=$(basename "$MODEL_PATH")
+EXPERIMENT_NAME=$(basename "$(dirname "$(dirname "$(dirname "$MODEL_PATH")")")")
+DATE_STR=$(date +%Y-%m-%d_%H-%M-%S)_${RANDOM}
 
-# Define Result Directory with Model Name and Date
-RESULT_DIR="examples/robocasa-gr1-tabletop-tasks/results/${MODEL_NAME}_${DATE_STR}"
+# Define Result Directory with Experiment Name, Checkpoint, and Date
+RESULT_DIR="examples/robocasa-gr1-tabletop-tasks/results/${EXPERIMENT_NAME}_${CHECKPOINT_NAME}_${DATE_STR}"
 mkdir -p "$RESULT_DIR"
+
+# Extract embodiment tag from experiment name (e.g. ETGR1 -> GR1, ETNEW_EMBODIMENT -> NEW_EMBODIMENT)
+EMBODIMENT_TAG=$(echo "$EXPERIMENT_NAME" | sed 's/.*_ET\(.*\)_OP.*/\1/')
+if [ -z "$EMBODIMENT_TAG" ] || [ "$EMBODIMENT_TAG" = "$EXPERIMENT_NAME" ]; then
+    EMBODIMENT_TAG="GR1"
+fi
 
 export MODEL_PATH
 export RESULT_DIR
+export EMBODIMENT_TAG
 
 echo "Launching Evaluation"
 echo "Model: $MODEL_PATH"

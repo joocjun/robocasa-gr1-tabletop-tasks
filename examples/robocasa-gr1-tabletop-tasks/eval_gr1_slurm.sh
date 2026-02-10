@@ -2,7 +2,7 @@
 #SBATCH --job-name=gr1-eval-tabletop
 #SBATCH --output=slurm-logs/%A_%a-gr1-eval-tabletop.out
 #SBATCH --error=slurm-logs/%A_%a-gr1-eval-tabletop.err
-#SBATCH --partition=sejune,rlwrld,background
+#SBATCH --partition=sejune,background
 #SBATCH --time=47:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -31,7 +31,7 @@ echo "Selected Port: $PORT"
 echo "Starting Server on port $PORT..."
 uv run python gr00t/eval/run_gr00t_server.py \
     --model-path "$MODEL_PATH" \
-    --embodiment-tag GR1 \
+    --embodiment-tag ${EMBODIMENT_TAG:-GR1} \
     --use-sim-policy-wrapper \
     --port $PORT &
 SERVER_PID=$!

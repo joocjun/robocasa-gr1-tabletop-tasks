@@ -1,10 +1,10 @@
 #!/bin/bash
 #SBATCH --job-name "gr1_tabletop N1.6 ablation"
-#SBATCH --output=slurm-logs/%A_%a-gr1_tabletop_N1.6_ablation.out
-#SBATCH --error=slurm-logs/%A_%a-gr1_tabletop_N1.6_ablation.err
-#SBATCH --partition=h100,rlwrld,sejune
+#SBATCH --output=slurm-logs/finetune_gr1_tabletop/%A_%a-gr1_tabletop_N1.6_ablation.out
+#SBATCH --error=slurm-logs/finetune_gr1_tabletop/%A_%a-gr1_tabletop_N1.6_ablation.err
+#SBATCH --partition=h100,sejune
 #SBATCH --exclude=worker-node1001
-#SBATCH --gpus-per-node=4
+#SBATCH --gpus-per-node=8
 #SBATCH --array=0-4
 #SBATCH --nodes=1
 
@@ -77,8 +77,8 @@ fi
 BASE_MODEL_PATH=nvidia/GR00T-N1.6-3B
 
 ## Training Configs
-GLOBAL_BATCH_SIZE=512
-GRADIENT_ACCUMULATION_STEPS=2
+GLOBAL_BATCH_SIZE=384
+GRADIENT_ACCUMULATION_STEPS=4
 LEARNING_RATE=1e-4
 MAX_STEPS=60000
 SAVE_STEPS=10000
@@ -133,8 +133,12 @@ elif [ $SLURM_ARRAY_ID -eq 4 ]; then ## Ablation: New embodiment
     RANDOM_DIFFUSION=false
 fi
 
-
-
+# Set learning rate based on embodiment tag
+if [ "$EMBODIMENT_TAG" = "GR1" ]; then
+    LEARNING_RATE=3e-5
+elif [ "$EMBODIMENT_TAG" = "NEW_EMBODIMENT" ]; then
+    LEARNING_RATE=1e-4
+fi
 
 if [ "$TUNE_VISUAL" = true ]; then
     TUNE_VISUAL_FLAG="--tune-visual"
@@ -180,7 +184,8 @@ uv run torchrun --nproc_per_node=$NUM_GPUS --rdzv_endpoint=localhost:$MASTER_POR
     --experiment-name ${EXPERIMENT_NAME}_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID} \
     --color-jitter-params brightness 0.2 contrast 0.2 saturation 0.2 hue 0.1 \
     $RANDOM_DIFFUSION_FLAG \
-    $OVERRIDE_PRETRAINING_STATISTICS_FLAG
+    $OVERRIDE_PRETRAINING_STATISTICS_FLAG \
+    $TUNE_VISUAL_FLAG
     
 ## (optional) launch evaluation for all checkpoints
 RET_CODE=$?
