@@ -546,6 +546,25 @@ class Gr00tSimPolicyWrapper(PolicyWrapper):
             "Only one language delta index is supported"
         )
 
+    def _remap_observation_keys(self, observation: dict[str, Any]) -> dict[str, Any]:
+        """Remap observation keys from sim environment to match expected modality keys.
+
+        Handles cases where sim provides suffixed keys (e.g., 'video.ego_view_pad_res256_freq20')
+        but the model expects shorter keys (e.g., 'video.ego_view').
+        """
+        modality_configs = self.get_modality_config()
+        remapped = dict(observation)
+        for modality in ["video", "state"]:
+            for key in modality_configs[modality].modality_keys:
+                expected_key = f"{modality}.{key}"
+                if expected_key not in remapped:
+                    # Look for a sim key that starts with the expected key
+                    for obs_key in list(remapped.keys()):
+                        if obs_key.startswith(expected_key):
+                            remapped[expected_key] = remapped.pop(obs_key)
+                            break
+        return remapped
+
     def check_observation(self, observation: dict[str, Any]) -> None:
         """Validate observation from Gr00t sim environment format.
 
@@ -564,6 +583,7 @@ class Gr00tSimPolicyWrapper(PolicyWrapper):
         Raises:
             AssertionError: If any validation check fails
         """
+        observation = self._remap_observation_keys(observation)
         modality_configs = self.get_modality_config()
 
         # ===== VIDEO VALIDATION =====
@@ -679,6 +699,7 @@ class Gr00tSimPolicyWrapper(PolicyWrapper):
         Returns:
             Tuple of (flat_actions_dict, info_dict)
         """
+        observation = self._remap_observation_keys(observation)
         # Transform flat observation format to nested format expected by Gr00tPolicy
         new_obs = {}
         for modality in ["video", "state", "language"]:
