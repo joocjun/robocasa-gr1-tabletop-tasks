@@ -277,6 +277,48 @@ def convert_allex_obs_to_policy_format(
     return policy_obs
 
 
+def reset_with_stabilization(
+    client: AllexClient,
+    policy: "Gr00tPolicy",
+    seed: int,
+    *,
+    video_keys: list[str],
+    state_keys: list[str],
+    action_keys: list[str],
+    language_key: str,
+    instruction: str,
+    n_envs: int,
+) -> tuple[dict, dict]:
+    """Reset the environment, handling the two-phase POLICY_ACTION stabilization protocol.
+
+    1. Calls ``client.reset(seed)``
+    2. If the server returns ``needs_stabilization``, runs the policy on the initial
+       observation, takes the first action step, and calls ``client.stabilize(action)``
+    3. Returns the final ``(obs, info)``
+    """
+    obs, info = client.reset(seed=seed)
+
+    if info.get("needs_stabilization"):
+        # Build a policy observation from the initial obs
+        policy_obs = convert_allex_obs_to_policy_format(
+            allex_obs=obs,
+            video_keys=video_keys,
+            state_keys=state_keys,
+            language_key=language_key,
+            instruction=instruction,
+            batch_size=n_envs,
+        )
+        action_dict, _ = policy.get_action(policy_obs)
+        # Take the first timestep from the action chunk and concatenate keys
+        action_arrays = [
+            action_dict[action_key][:, 0, :] for action_key in action_keys
+        ]
+        action = np.concatenate(action_arrays, axis=1)  # (n_envs, action_dim)
+        obs, info = client.stabilize(action)
+
+    return obs, info
+
+
 def main(args: ArgsConfig):
     print("=" * 60)
     print("GR00T N1.6 Policy Evaluation on allex (remote)")
@@ -419,7 +461,11 @@ def main(args: ArgsConfig):
     # Initial reset with seed
     if args.deterministic:
         set_seed(next_seed)
-    obs, info = client.reset(seed=next_seed)
+    obs, info = reset_with_stabilization(
+        client, policy, next_seed,
+        video_keys=video_keys, state_keys=state_keys, action_keys=action_keys,
+        language_key=language_key, instruction=args.instruction, n_envs=n_envs,
+    )
     next_seed += 1
 
     # Capture initial frames for video recording
@@ -607,7 +653,11 @@ def main(args: ArgsConfig):
         if all(env_done[i] or len(remaining_episode_ids_per_env[i]) == 0 for i in range(n_envs)):
             if args.deterministic:
                 set_seed(next_seed)
-            obs, info = client.reset(seed=next_seed)
+            obs, info = reset_with_stabilization(
+                client, policy, next_seed,
+                video_keys=video_keys, state_keys=state_keys, action_keys=action_keys,
+                language_key=language_key, instruction=args.instruction, n_envs=n_envs,
+            )
             next_seed += 1
 
             # Reset prev_action for RTC when environment resets
