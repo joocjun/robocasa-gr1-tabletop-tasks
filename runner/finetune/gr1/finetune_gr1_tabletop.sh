@@ -2,10 +2,10 @@
 #SBATCH --job-name "gr1_tabletop N1.6 ablation"
 #SBATCH --output=slurm-logs/finetune_gr1_tabletop/%A_%a-gr1_tabletop_N1.6_ablation.out
 #SBATCH --error=slurm-logs/finetune_gr1_tabletop/%A_%a-gr1_tabletop_N1.6_ablation.err
-#SBATCH --partition=h100,sejune
+#SBATCH --partition=h100
 #SBATCH --exclude=worker-node1001
 #SBATCH --gpus-per-node=8
-#SBATCH --array=0-4
+#SBATCH --array=0-5
 #SBATCH --nodes=1
 
 '''
@@ -131,13 +131,22 @@ elif [ $SLURM_ARRAY_ID -eq 4 ]; then ## Ablation: New embodiment
     TUNE_VISUAL=true
     OVERRIDE_PRETRAINING_STATISTICS=false
     RANDOM_DIFFUSION=false
+elif [ $SLURM_ARRAY_ID -eq 5 ]; then ## Ablation: Random diffusion + higher LR
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    LEARNING_RATE=1e-4
 fi
 
-# Set learning rate based on embodiment tag
-if [ "$EMBODIMENT_TAG" = "GR1" ]; then
-    LEARNING_RATE=3e-5
-elif [ "$EMBODIMENT_TAG" = "NEW_EMBODIMENT" ]; then
-    LEARNING_RATE=1e-4
+# Set learning rate based on embodiment tag (unless already overridden per-variant)
+if [ "$SLURM_ARRAY_ID" -ne 5 ]; then
+    if [ "$EMBODIMENT_TAG" = "GR1" ]; then
+        LEARNING_RATE=3e-5
+    elif [ "$EMBODIMENT_TAG" = "NEW_EMBODIMENT" ]; then
+        LEARNING_RATE=1e-4
+    fi
 fi
 
 if [ "$TUNE_VISUAL" = true ]; then
