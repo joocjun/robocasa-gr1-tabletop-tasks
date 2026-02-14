@@ -67,3 +67,42 @@ gr00t/eval/sim/robocasa-gr1-tabletop-tasks/robocasa_uv/.venv/bin/python gr00t/ev
     --n_action_steps 8 \
     --n_envs 5
 ```
+
+## Known issue: sporadic MuJoCo subprocess crashes
+
+When running evaluations with vectorized environments (`--n_envs 10`), individual MuJoCo subprocess environments can occasionally crash due to simulation instability. This causes the `gymnasium.vector.AsyncVectorEnv` multiprocessing pipe to break with an `EOFError`, killing that task's rollout before any episodes complete. No result JSON is written for the affected task.
+
+This is a stochastic issue — the same task/checkpoint succeeds in other runs. It typically affects 1-4 out of 24 tasks per evaluation run.
+
+## Backfill incomplete evaluations
+
+To automatically detect and re-launch only the missing tasks from incomplete runs:
+
+```bash
+# Dry run first to see what would be submitted
+bash examples/robocasa-gr1-tabletop-tasks/launch_backfill.sh --dry-run
+
+# Actually submit the backfill jobs
+bash examples/robocasa-gr1-tabletop-tasks/launch_backfill.sh
+```
+
+The backfill script:
+1. Scans all result directories for missing task JSONs
+2. Skips directories that already have a complete `eval_report.md`
+3. Resolves the original checkpoint path from the directory name
+4. Submits SLURM array jobs for only the missing task indices
+5. Submits a dependent report generation job for each backfilled run
+
+This script is idempotent and can be run repeatedly until all evaluations are complete.
+
+## Generate missing reports
+
+If all 24 tasks completed but the report wasn't generated, you can backfill reports only:
+
+```bash
+python examples/robocasa-gr1-tabletop-tasks/generate_report.py \
+    --results_dir examples/robocasa-gr1-tabletop-tasks/results \
+    --backfill
+```
+
+This scans all subdirectories under the results directory and generates reports only for runs that have all 24 task results but are missing `eval_report.md`. Incomplete runs are skipped.
