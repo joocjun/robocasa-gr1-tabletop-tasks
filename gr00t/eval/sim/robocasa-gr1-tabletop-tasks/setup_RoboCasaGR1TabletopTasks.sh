@@ -48,7 +48,7 @@ uv pip install -e "$ROBOCASA_GR1_TABLETOP_TASKS_REPO" --config-settings editable
 # Optional: your eval stack uses gymnasium
 # NOTE: pandas, diffusers, dm-tree, albumentations, and others are required by gr00t
 # but installed with --no-deps, so include them explicitly here.
-uv pip install gymnasium==0.29.1 pydantic av==15.0.0 zmq transformers==4.51.3 msgpack==1.1.0 msgpack-numpy==0.4.8 tyro pandas diffusers dm-tree albumentations lmdb peft click datasets matplotlib omegaconf wandb scipy
+uv pip install gymnasium==0.29.1 pydantic av==15.0.0 zmq transformers==4.51.3 msgpack==1.1.0 msgpack-numpy==0.4.8 tyro pandas diffusers dm-tree albumentations lmdb peft click datasets matplotlib omegaconf wandb scipy plotly kaleido
 
 # Make your project importable without re-resolving deps
 uv pip install --editable "$PROJECT_REPO" --no-deps

@@ -4,6 +4,21 @@ Simulation benchmarks for GR-1 Tabletop Tasks developed for NVIDIA's GR00T N1 fo
 
 For more information, see the [official repository](https://github.com/robocasa/robocasa-gr1-tabletop-tasks) and [research paper](https://arxiv.org/abs/2503.14734).
 
+## Training Dataset
+
+The model is finetuned on the `gr1_mg_gr00t_2400` dataset — 2,400 trajectories total across 6 pick-and-place tasks (~400 per task), sourced from [nvidia/PhysicalAI-Robotics-GR00T-X-Embodiment-Sim](https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-GR00T-X-Embodiment-Sim).
+
+**Training tasks (6):**
+
+1. `PnPBottleToCabinetClose` — Pick bottle, place in cabinet, close door
+2. `PnPCanToDrawerClose` — Pick can, place in drawer, close drawer
+3. `PnPCupToDrawerClose` — Pick cup, place in drawer, close drawer
+4. `PnPMilkToMicrowaveClose` — Pick milk, place in microwave, close door
+5. `PnPPotatoToMicrowaveClose` — Pick potato, place in microwave, close door
+6. `PnPWineToCabinetClose` — Pick wine, place in cabinet, close door
+
+**Generalization tasks (18):** Novel pick-and-place combinations (prefixed `PosttrainPnPNovel`) using different source containers (cutting board, placemat, plate, tray) and destination containers (basket, bowl, pan, pot, cardboard box, plate, tiered shelf, tiered basket). These have no finetuning data and test zero-shot transfer.
+
 ---
 
 # RoboCasa GR1 Tabletop Tasks evaluation benchmark result
@@ -106,3 +121,22 @@ python examples/robocasa-gr1-tabletop-tasks/generate_report.py \
 ```
 
 This scans all subdirectories under the results directory and generates reports only for runs that have all 24 task results but are missing `eval_report.md`. Incomplete runs are skipped.
+
+## Generate analysis report with plots
+
+To aggregate results across all variants and checkpoints into CSVs, a markdown report, and interactive Plotly charts:
+
+```bash
+gr00t/eval/sim/robocasa-gr1-tabletop-tasks/robocasa_uv/.venv/bin/python \
+    examples/robocasa-gr1-tabletop-tasks/collect_results.py
+```
+
+This produces:
+- `results_per_task.csv` — Raw per-task success rates for every run
+- `results_summary.csv` — Mean/std success rates grouped by variant and checkpoint
+- `results_per_task_summary.csv` — Mean/std per task, variant, and checkpoint
+- `analysis_report.md` — Markdown report with embedded charts and tables
+- `plots/` — 5 interactive HTML charts + 5 static PNG images:
+  - Training curves (all tasks, and training vs generalization split)
+  - Variant comparison bar chart at best checkpoint
+  - Per-task heatmaps for training and generalization tasks
