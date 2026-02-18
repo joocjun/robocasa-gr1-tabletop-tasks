@@ -2,11 +2,12 @@
 #SBATCH --job-name "gr1_tabletop N1.6 ablation"
 #SBATCH --output=slurm-logs/finetune_gr1_tabletop/%A_%a-gr1_tabletop_N1.6_ablation.out
 #SBATCH --error=slurm-logs/finetune_gr1_tabletop/%A_%a-gr1_tabletop_N1.6_ablation.err
-#SBATCH --partition=h100
+#SBATCH --partition=h100,sejune
 #SBATCH --exclude=worker-node1001
 #SBATCH --gpus-per-node=8
-#SBATCH --array=0-5
+#SBATCH --array=0-9
 #SBATCH --nodes=1
+#SBATCH --time=47:00:00
 
 '''
 sbatch runner/finetune/gr1/finetune_gr1_tabletop.sh \
@@ -138,10 +139,38 @@ elif [ $SLURM_ARRAY_ID -eq 5 ]; then ## Ablation: Random diffusion + higher LR
     OVERRIDE_PRETRAINING_STATISTICS=false
     RANDOM_DIFFUSION=true
     LEARNING_RATE=1e-4
+elif [ $SLURM_ARRAY_ID -eq 6 ]; then ## Ablation: New embodiment + low LR
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="NEW_EMBODIMENT"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=false
+    LEARNING_RATE=3e-5
+elif [ $SLURM_ARRAY_ID -eq 7 ]; then ## Ablation: Vanilla + high LR
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=false
+    LEARNING_RATE=1e-4
+elif [ $SLURM_ARRAY_ID -eq 8 ]; then ## Ablation: New embodiment + random diffusion
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="NEW_EMBODIMENT"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    LEARNING_RATE=3e-5
+elif [ $SLURM_ARRAY_ID -eq 9 ]; then ## Ablation: New embodiment + random diffusion + high LR
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="NEW_EMBODIMENT"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    LEARNING_RATE=1e-4
 fi
 
 # Set learning rate based on embodiment tag (unless already overridden per-variant)
-if [ "$SLURM_ARRAY_ID" -ne 5 ]; then
+if [ "$SLURM_ARRAY_ID" -ne 5 ] && [ "$SLURM_ARRAY_ID" -ne 6 ] && [ "$SLURM_ARRAY_ID" -ne 7 ] && [ "$SLURM_ARRAY_ID" -ne 8 ] && [ "$SLURM_ARRAY_ID" -ne 9 ]; then
     if [ "$EMBODIMENT_TAG" = "GR1" ]; then
         LEARNING_RATE=3e-5
     elif [ "$EMBODIMENT_TAG" = "NEW_EMBODIMENT" ]; then
