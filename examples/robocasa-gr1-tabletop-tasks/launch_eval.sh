@@ -50,7 +50,7 @@ if [ ! -d "$MODEL_PATH" ] && [ "$MODEL_PATH" != "nvidia/GR00T-N1.6-3B" ]; then
   exit 1
 fi
 CHECKPOINT_NAME=$(basename "$MODEL_PATH")
-EXPERIMENT_NAME=$(basename "$(dirname "$(dirname "$MODEL_PATH")")")
+EXPERIMENT_NAME=$(basename "$(dirname "$(dirname "$(dirname "$MODEL_PATH")")")")
 DATE_STR=$(date +%Y-%m-%d_%H-%M-%S)_${RANDOM}
 
 # Define Result Directory with Experiment Name, Checkpoint, and Date

@@ -26,7 +26,7 @@ mkdir -p "$RESULT_DIR"
 # Find available port
 PORT=$(python -c 'import socket; s=socket.socket(); s.bind(("", 0)); print(s.getsockname()[1]); s.close()')
 echo "Selected Port: $PORT"
-
+echo "Embodiment Tag: $EMBODIMENT_TAG"
 # Start Server
 echo "Starting Server on port $PORT..."
 uv run python gr00t/eval/run_gr00t_server.py \
