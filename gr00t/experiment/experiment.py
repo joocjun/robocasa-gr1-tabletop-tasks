@@ -166,6 +166,17 @@ def run(config: Config):
             tags=[config.data.mode],
         )
 
+        # Save actual wandb run ID for eval resumption
+        with open(wandb_config_file, "w") as f:
+            json.dump(
+                {
+                    "project": config.training.wandb_project,
+                    "run_id": experiment_name,
+                    "wandb_run_id": wandb.run.id,
+                },
+                f,
+            )
+
     # Setup model training pipeline.
     pipeline = MODEL_REGISTRY.get(type(config.model))(config, save_cfg_dir)
     pipeline.setup()
