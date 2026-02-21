@@ -11,58 +11,61 @@
 # UNIVERSAL RESUME SCRIPT FOR PRETRAINING
 # ============================================
 # This script resumes training from an existing checkpoint directory.
-# It automatically detects the pretrain type from the checkpoint path.
+# You can provide the config path explicitly, or it will be auto-detected
+# from the checkpoint path for backwards compatibility.
 #
 # Usage:
-#   sbatch runner/pretrain/resume_pretrain.sh <checkpoint_dir>
+#   sbatch runner/pretrain/resume_pretrain.sh <checkpoint_dir> [config_path]
 #
 # Examples:
-#   sbatch runner/pretrain/resume_pretrain.sh /path/to/egodex_and_vitra_human_pretrain/170139
-#   sbatch runner/pretrain/resume_pretrain.sh /path/to/egodex_human_pretrain/170138
-#   sbatch runner/pretrain/resume_pretrain.sh /path/to/vitra_relative_human_pretrain/170130
+#   # Explicit config (recommended):
+#   sbatch runner/pretrain/resume_pretrain.sh /path/to/checkpoints/170139 runner/pretrain/configs/my_config.yaml
 #
-# Supported pretrain types (auto-detected from path):
-#   - egodex_and_vitra_human_pretrain -> egodex_and_vitra_dataset.yaml
-#   - egodex_human_pretrain           -> egodex_dataset.yaml
-#   - vitra_human_pretrain            -> vitra_dataset.yaml
-#   - vitra_relative_human_pretrain   -> vitra_dataset.yaml
+#   # Auto-detect from path (legacy):
+#   sbatch runner/pretrain/resume_pretrain.sh /path/to/egodex_and_vitra_human_pretrain/170139
 # ============================================
 
 # ============================================
-# Parse checkpoint directory from argument
+# Parse arguments
 # ============================================
 CHECKPOINT_DIR="${1}"
+CONFIG_PATH="${2}"
 
 if [ -z "$CHECKPOINT_DIR" ]; then
     echo "ERROR: No checkpoint directory provided"
-    echo "Usage: sbatch runner/pretrain/resume_pretrain.sh <checkpoint_dir>"
+    echo "Usage: sbatch runner/pretrain/resume_pretrain.sh <checkpoint_dir> [config_path]"
     echo ""
     echo "Examples:"
-    echo "  sbatch runner/pretrain/resume_pretrain.sh /rlwrld1/home/sejune/gr00t-n16/pretrain_checkpoints/egodex_and_vitra_human_pretrain/170139"
-    echo "  sbatch runner/pretrain/resume_pretrain.sh /rlwrld1/home/sejune/gr00t-n16/pretrain_checkpoints/egodex_human_pretrain/170138"
-    echo "  sbatch runner/pretrain/resume_pretrain.sh /rlwrld1/home/sejune/gr00t-n16/pretrain_checkpoints/vitra_relative_human_pretrain/170130"
+    echo "  sbatch runner/pretrain/resume_pretrain.sh /path/to/checkpoints/170139 runner/pretrain/configs/my_config.yaml"
+    echo "  sbatch runner/pretrain/resume_pretrain.sh /path/to/egodex_and_vitra_human_pretrain/170139"
     exit 1
 fi
 
 # ============================================
-# Auto-detect pretrain type from checkpoint path
+# Determine config path
 # ============================================
-if [[ "$CHECKPOINT_DIR" == *"egodex_and_vitra"* ]]; then
-    CONFIG_PATH="runner/pretrain/egodex_and_vitra_dataset.yaml"
-    PRETRAIN_TYPE="egodex_and_vitra"
-elif [[ "$CHECKPOINT_DIR" == *"egodex"* ]]; then
-    CONFIG_PATH="runner/pretrain/egodex_dataset.yaml"
-    PRETRAIN_TYPE="egodex"
-elif [[ "$CHECKPOINT_DIR" == *"vitra"* ]]; then
-    CONFIG_PATH="runner/pretrain/vitra_dataset.yaml"
-    PRETRAIN_TYPE="vitra"
+if [ -n "$CONFIG_PATH" ]; then
+    echo "Using explicitly provided config: $CONFIG_PATH"
+    if [ ! -f "$CONFIG_PATH" ]; then
+        echo "ERROR: Config file does not exist: $CONFIG_PATH"
+        exit 1
+    fi
 else
-    echo "ERROR: Could not detect pretrain type from checkpoint path: $CHECKPOINT_DIR"
-    echo "Expected path to contain one of: egodex_and_vitra, egodex, vitra"
-    exit 1
+    echo "No config path provided, attempting auto-detection from checkpoint path..."
+    # Legacy auto-detection for old checkpoint directory naming conventions
+    if [[ "$CHECKPOINT_DIR" == *"egodex_and_vitra"* ]]; then
+        echo "ERROR: Auto-detection is no longer supported for old configs."
+        echo "Please generate a config with make_config.py and pass it as the second argument."
+        echo "Example: python runner/pretrain/make_config.py --datasets egodex_allex,vitra_allex --modality human_allex -o runner/pretrain/configs/my_config.yaml"
+        exit 1
+    else
+        echo "ERROR: No config path provided and could not auto-detect."
+        echo "Please provide a config path as the second argument."
+        echo "Usage: sbatch runner/pretrain/resume_pretrain.sh <checkpoint_dir> <config_path>"
+        exit 1
+    fi
 fi
 
-echo "Detected pretrain type: $PRETRAIN_TYPE"
 echo "Using config: $CONFIG_PATH"
 
 # ============================================
@@ -89,6 +92,10 @@ BASE_PATH=/rlwrld1/home/sejune/gr00t-n16
 
 # Use the SAME output directory as the original run (critical for resume!)
 OUTPUT_DIR=$CHECKPOINT_DIR
+
+# Update SLURM job name to include config info
+CONFIG_BASENAME=$(basename "$CONFIG_PATH" .yaml)
+scontrol update JobId=$SLURM_JOB_ID JobName="resume-${CONFIG_BASENAME}" 2>/dev/null || true
 
 # Check GPUs
 nvidia-smi

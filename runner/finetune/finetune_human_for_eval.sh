@@ -18,15 +18,15 @@ echo "Number of CPUs: $(nproc)"
 
 export OMP_NUM_THREADS=8
 export MKL_NUM_THREADS=8
-DATASET_PATH=/workspace/project/datasets/isaacsim_allex/lerobot/v4_cube_box_5cm_left_100_old
+DATASET_PATH=/fsx/ns1/datasets/v4_cube_box_5cm_left_100_old
 TASK_NAME="v4_cube_box_5cm_left_100_old"
 
 # Dataset path
 
 BASE_PATH=/rlwrld1/home/sejune/gr00t-n16
 
-BASE_MODEL_PATH=/rlwrld1/home/sejune/gr00t-n16/pretrain_checkpoints/egodex_and_vitra_relative_human_pretrain/170137/checkpoint-120000
-
+# BASE_MODEL_PATH=/rlwrld1/home/sejune/gr00t-n16/pretrain_checkpoints/egodex_and_vitra_relative_human_pretrain/170137/checkpoint-120000
+BASE_MODEL_PATH=nvidia/GR00T-N1.6-3B
 SLURM_ARRAY_ID=${SLURM_ARRAY_TASK_ID}
 # Dataset path (modify this to your dataset)
 

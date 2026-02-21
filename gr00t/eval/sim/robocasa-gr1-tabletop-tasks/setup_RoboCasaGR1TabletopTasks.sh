@@ -72,7 +72,7 @@ uv pip install --editable "$PROJECT_REPO" --no-deps
 # PY
 
 # Assets (per README)
-# python "$ROBOCASA_GR1_TABLETOP_TASKS_REPO/robocasa/scripts/download_tabletop_assets.py" -y
+python "$ROBOCASA_GR1_TABLETOP_TASKS_REPO/robocasa/scripts/download_tabletop_assets.py" -y
 
 # Sanity import
 python - <<'PY'

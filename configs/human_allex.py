@@ -86,4 +86,4 @@ allex_egomono_ck40_config_absolute = {
     ),
 }
 
-register_modality_config(allex_egomono_ck40_config_absolute, embodiment_tag=EmbodimentTag.VITRA)
+register_modality_config(allex_egomono_ck40_config_absolute, embodiment_tag=EmbodimentTag.ALLEX_HUMAN)

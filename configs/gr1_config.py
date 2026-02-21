@@ -21,6 +21,7 @@ gr1_config = {
             "right_arm",
             "left_hand",
             "right_hand",
+            "neck",
             "waist",
         ],
         sin_cos_embedding_keys=[
@@ -28,6 +29,7 @@ gr1_config = {
             "right_arm",
             "left_hand",
             "right_hand",
+            "neck",
             "waist",
         ],
     ),
@@ -38,6 +40,7 @@ gr1_config = {
             "right_arm",
             "left_hand",
             "right_hand",
+            "neck",
             "waist",
         ],
         action_configs=[
@@ -60,6 +63,12 @@ gr1_config = {
                 format=ActionFormat.DEFAULT,
             ),
             # right_hand - relative
+            ActionConfig(
+                rep=ActionRepresentation.RELATIVE,
+                type=ActionType.NON_EEF,
+                format=ActionFormat.DEFAULT,
+            ),
+            # neck - relative
             ActionConfig(
                 rep=ActionRepresentation.RELATIVE,
                 type=ActionType.NON_EEF,

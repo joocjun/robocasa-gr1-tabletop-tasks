@@ -12,6 +12,8 @@ Args:
 """
 
 import json
+import os
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +26,18 @@ from gr00t.data.state_action.action_chunking import EndEffectorActionChunk, Join
 from gr00t.data.state_action.pose import EndEffectorPose, JointPose
 from gr00t.data.types import ActionRepresentation, ActionType, EmbodimentTag, ModalityConfig
 from gr00t.data.utils import to_json_serializable
+
+
+## NOTE(SJ): open(path, "w") truncates the file to 0 bytes before writing.
+## When multiple SLURM jobs share the same dataset paths on a shared filesystem,
+## a concurrent reader can see the empty file mid-write and crash with JSONDecodeError.
+## Using atomic write (temp file + os.replace) ensures readers always see valid content.
+def _atomic_json_write(path: Path, data: dict) -> None:
+    """Write JSON atomically via temp file + rename to avoid race conditions."""
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, suffix=".tmp", delete=False) as tmp:
+        json.dump(data, tmp, indent=4)
+        tmp_path = tmp.name
+    os.replace(tmp_path, path)
 
 
 LE_ROBOT_DATA_FILENAME = "data/*/*.parquet"
@@ -110,8 +124,7 @@ def generate_stats(dataset_path: Path | str):
     parquet_files = list(dataset_path.glob(LE_ROBOT_DATA_FILENAME))
     stats = calculate_dataset_statistics(parquet_files, lowdim_features)
     stats_path = dataset_path / LE_ROBOT_STATS_FILENAME
-    with open(stats_path, "w") as f:
-        json.dump(stats, f, indent=4)
+    _atomic_json_write(stats_path, stats)
 
 
 class RelativeActionLoader:
@@ -238,13 +251,18 @@ def generate_rel_stats(dataset_path: Path | str, embodiment_tag: EmbodimentTag) 
             stats = json.load(f)
     else:
         stats = {}
+    ## NOTE(SJ): Only write if new keys were computed. Stats are pre-generated via
+    ## slurm_gen_stats.sh, so during training this avoids unnecessary writes that
+    ## cause race conditions when multiple jobs share the same dataset paths.
+    new_keys = False
     for action_key in sorted(action_keys):
         if action_key in stats:
             continue
         print(f"Generating relative stats for {dataset_path} {embodiment_tag} {action_key}")
         stats[action_key] = calculate_stats_for_key(dataset_path, embodiment_tag, action_key)
-    with open(stats_path, "w") as f:
-        json.dump(to_json_serializable(dict(stats)), f, indent=4)
+        new_keys = True
+    if new_keys:
+        _atomic_json_write(stats_path, to_json_serializable(dict(stats)))
 
 
 def main(dataset_path: Path | str, embodiment_tag: EmbodimentTag):

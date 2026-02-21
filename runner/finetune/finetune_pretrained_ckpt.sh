@@ -2,15 +2,14 @@
 #SBATCH --job-name "gr00t-n16 finetune_human_for_eval"
 #SBATCH --output=slurm-logs/%A_%a-finetune_human_for_eval.out
 #SBATCH --error=slurm-logs/%A_%a-finetune_human_for_eval.err
-#SBATCH --partition=h100,sejune
-#SBATCH --exclude=worker-node1001
+#SBATCH --partition=rlwrld-gpu
 #SBATCH --gpus-per-node=4
 #SBATCH --array=0-1
 #SBATCH --nodes=1
-NUM_GPUS=4
+NUM_GPUS=${SLURM_GPUS_PER_NODE}
 
 # Activate the virtual environment
-source /rlwrld1/home/sejune/gr00t-n16/.venv/bin/activate
+source /fsx/rlwrld/sejune/gr00t-n16/.venv/bin/activate
 
 # Check GPUs
 nvidia-smi
@@ -18,12 +17,12 @@ echo "Number of CPUs: $(nproc)"
 
 export OMP_NUM_THREADS=8
 export MKL_NUM_THREADS=8
-DATASET_PATH=/workspace/project/datasets/isaacsim_allex/lerobot/v4_cube_box_5cm_left_100_old
+DATASET_PATH=/fsx/ns1/datasets/v4_cube_box_5cm_left_100_old
 TASK_NAME="v4_cube_box_5cm_left_100_old"
 
 # Dataset path
 
-BASE_PATH=/rlwrld1/home/sejune/gr00t-n16
+BASE_PATH=/fsx/rlwrld/sejune/gr00t-n16
 
 BASE_MODEL_PATH=nvidia/GR00T-N1.6-3B
 
@@ -32,10 +31,10 @@ SLURM_ARRAY_ID=${SLURM_ARRAY_TASK_ID}
 
 
 if [ $SLURM_ARRAY_ID -eq 0 ]; then
-    MODALITY_CONFIG=/rlwrld1/home/sejune/gr00t-n16/configs/allex_egostereo_ck40_config_absolute.py
+    MODALITY_CONFIG=/fsx/rlwrld/sejune/gr00t-n16/configs/allex_egostereo_ck40_config_absolute.py
     SUFFIX="abs"
 else
-    MODALITY_CONFIG=/rlwrld1/home/sejune/gr00t-n16/configs/allex_egostereo_ck40_config.py
+    MODALITY_CONFIG=/fsx/rlwrld/sejune/gr00t-n16/configs/allex_egostereo_ck40_config.py
     SUFFIX="rel"
 fi
 
@@ -53,7 +52,7 @@ uv run torchrun --nproc_per_node=$NUM_GPUS gr00t/experiment/launch_finetune.py \
     --modality-config-path $MODALITY_CONFIG \
     --num-gpus $NUM_GPUS \
     --output-dir $OUTPUT_DIR \
-    --global-batch-size 128 \
+    --global-batch-size 2048 \
     --learning-rate 1e-4 \
     --max-steps 30000 \
     --save-steps 5000 \
