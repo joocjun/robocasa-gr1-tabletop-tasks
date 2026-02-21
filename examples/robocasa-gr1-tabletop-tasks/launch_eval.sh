@@ -24,6 +24,11 @@ while [[ $# -gt 0 ]]; do
       shift # past argument
       shift # past value
       ;;
+    --result-base-dir)
+      RESULT_BASE_DIR="$2"
+      shift # past argument
+      shift # past value
+      ;;
     *)
       # Assume positional argument is checkpoint path if not already set
       if [ -z "$MODEL_PATH" ]; then
@@ -45,11 +50,14 @@ if [ ! -d "$MODEL_PATH" ] && [ "$MODEL_PATH" != "nvidia/GR00T-N1.6-3B" ]; then
   exit 1
 fi
 CHECKPOINT_NAME=$(basename "$MODEL_PATH")
-EXPERIMENT_NAME=$(basename "$(dirname "$(dirname "$(dirname "$MODEL_PATH")")")")
+EXPERIMENT_NAME=$(basename "$(dirname "$(dirname "$MODEL_PATH")")")
 DATE_STR=$(date +%Y-%m-%d_%H-%M-%S)_${RANDOM}
 
 # Define Result Directory with Experiment Name, Checkpoint, and Date
-RESULT_DIR="examples/robocasa-gr1-tabletop-tasks/results/${EXPERIMENT_NAME}_${CHECKPOINT_NAME}_${DATE_STR}"
+if [ -z "$RESULT_BASE_DIR" ]; then
+    RESULT_BASE_DIR="examples/robocasa-gr1-tabletop-tasks/results"
+fi
+RESULT_DIR="${RESULT_BASE_DIR}/${EXPERIMENT_NAME}_${CHECKPOINT_NAME}_${DATE_STR}"
 mkdir -p "$RESULT_DIR"
 
 # Extract embodiment tag from experiment name (e.g. ETGR1 -> GR1, ETNEW_EMBODIMENT -> NEW_EMBODIMENT)
@@ -65,6 +73,7 @@ export EMBODIMENT_TAG
 echo "Launching Evaluation"
 echo "Model: $MODEL_PATH"
 echo "Results Dir: $RESULT_DIR"
+echo "Embodiment Tag: $EMBODIMENT_TAG"
 
 # Auto-detect BASE_PATH if not set
 if [ -z "$BASE_PATH" ]; then

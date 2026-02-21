@@ -5,9 +5,8 @@
 #SBATCH --partition=h100,sejune
 #SBATCH --exclude=worker-node1001
 #SBATCH --gpus-per-node=8
-#SBATCH --array=0-9
+#SBATCH --array=0-14
 #SBATCH --nodes=1
-#SBATCH --time=47:00:00
 
 '''
 sbatch runner/finetune/gr1/finetune_gr1_tabletop.sh \
@@ -94,6 +93,8 @@ RANDOM_DIFFUSION_FLAG=""
 OVERRIDE_PRETRAINING_STATISTICS=true
 OVERRIDE_PRETRAINING_STATISTICS_FLAG=""
 
+ACTION_REP=REL
+
 
 
 
@@ -167,10 +168,48 @@ elif [ $SLURM_ARRAY_ID -eq 9 ]; then ## Ablation: New embodiment + random diffus
     OVERRIDE_PRETRAINING_STATISTICS=false
     RANDOM_DIFFUSION=true
     LEARNING_RATE=1e-4
+elif [ $SLURM_ARRAY_ID -eq 10 ]; then ## Ablation: Vanilla + absolute action
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_abs_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=false
+    ACTION_REP=ABS
+elif [ $SLURM_ARRAY_ID -eq 11 ]; then ## Ablation: New embodiment + absolute action
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_abs_config.py
+    EMBODIMENT_TAG="NEW_EMBODIMENT"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=false
+    ACTION_REP=ABS
+elif [ $SLURM_ARRAY_ID -eq 12 ]; then ## Ablation: New embodiment + absolute action + low LR
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_abs_config.py
+    EMBODIMENT_TAG="NEW_EMBODIMENT"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=false
+    LEARNING_RATE=3e-5
+    ACTION_REP=ABS
+elif [ $SLURM_ARRAY_ID -eq 13 ]; then ## Ablation: Random diffusion + absolute action + high LR
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_abs_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    LEARNING_RATE=1e-4
+    ACTION_REP=ABS
+elif [ $SLURM_ARRAY_ID -eq 14 ]; then ## Ablation: New embodiment + random diffusion + absolute action + high LR
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_abs_config.py
+    EMBODIMENT_TAG="NEW_EMBODIMENT"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    LEARNING_RATE=1e-4
+    ACTION_REP=ABS
 fi
 
 # Set learning rate based on embodiment tag (unless already overridden per-variant)
-if [ "$SLURM_ARRAY_ID" -ne 5 ] && [ "$SLURM_ARRAY_ID" -ne 6 ] && [ "$SLURM_ARRAY_ID" -ne 7 ] && [ "$SLURM_ARRAY_ID" -ne 8 ] && [ "$SLURM_ARRAY_ID" -ne 9 ]; then
+if [ "$SLURM_ARRAY_ID" -ne 5 ] && [ "$SLURM_ARRAY_ID" -ne 6 ] && [ "$SLURM_ARRAY_ID" -ne 7 ] && [ "$SLURM_ARRAY_ID" -ne 8 ] && [ "$SLURM_ARRAY_ID" -ne 9 ] && [ "$SLURM_ARRAY_ID" -ne 12 ] && [ "$SLURM_ARRAY_ID" -ne 13 ] && [ "$SLURM_ARRAY_ID" -ne 14 ]; then
     if [ "$EMBODIMENT_TAG" = "GR1" ]; then
         LEARNING_RATE=3e-5
     elif [ "$EMBODIMENT_TAG" = "NEW_EMBODIMENT" ]; then
@@ -193,7 +232,7 @@ fi
 ## BASE_MODEL_PATH.split('/')[-1]
 BASE_MODEL_NAME=${BASE_MODEL_PATH##*/}
 TRUE_BATCH_SIZE=$((GLOBAL_BATCH_SIZE * GRADIENT_ACCUMULATION_STEPS))
-EXPERIMENT_NAME=${BASE_MODEL_NAME}_BS${TRUE_BATCH_SIZE}_LR${LEARNING_RATE}_MAX${MAX_STEPS}_RD${RANDOM_DIFFUSION}_TV${TUNE_VISUAL}_ET${EMBODIMENT_TAG}_OP${OVERRIDE_PRETRAINING_STATISTICS}
+EXPERIMENT_NAME=${BASE_MODEL_NAME}_BS${TRUE_BATCH_SIZE}_LR${LEARNING_RATE}_MAX${MAX_STEPS}_RD${RANDOM_DIFFUSION}_TV${TUNE_VISUAL}_ET${EMBODIMENT_TAG}_OP${OVERRIDE_PRETRAINING_STATISTICS}_AR${ACTION_REP}
 OUTPUT_DIR=${BASE_PATH}/finetune_checkpoints/gr1_tabletop/${EXPERIMENT_NAME}/${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}
 
 
@@ -227,7 +266,7 @@ uv run torchrun --nproc_per_node=$NUM_GPUS --rdzv_endpoint=localhost:$MASTER_POR
     
 ## (optional) launch evaluation for all checkpoints
 RET_CODE=$?
-REPEATS=5
+REPEATS=1
 
 if [ $RET_CODE -eq 0 ]; then
     echo "Finetuning finished successfully."
