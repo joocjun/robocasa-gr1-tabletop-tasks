@@ -172,6 +172,6 @@ checkpoints/*
 finetune_checkpoints/*
 pretrain_checkpoints/*
 output/
-
+finetune_from_pretrain_checkpoints
 
 runner/pretrain/configs/*
