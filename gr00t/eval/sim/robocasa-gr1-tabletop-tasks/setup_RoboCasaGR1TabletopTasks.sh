@@ -29,11 +29,17 @@ uv pip install torch==2.5.1 torchvision==0.20.1
 
 # Preinstall flash-attn to avoid builds inside other installs.
 # Guard it to Linux only (flash-attn not supported on macOS).
-# IMPORTANT: Use --no-binary to build from source, avoiding ABI incompatibility
-# with pre-built wheels that may be compiled against a different PyTorch version.
+# IMPORTANT: Build from source to avoid ABI incompatibility with pre-built wheels.
+# PyTorch pip wheels use _GLIBCXX_USE_CXX11_ABI=0 (pre-CXX11 ABI), but many systems
+# default to ABI=1. We query PyTorch for the correct value and pass it via CXXFLAGS
+# so the compiled flash-attn .so matches PyTorch's ABI on any server.
 INSTALL_FLASH_ATTN=${INSTALL_FLASH_ATTN:-1}
 if [[ "$(uname -s)" == "Linux" && "$INSTALL_FLASH_ATTN" == "1" ]]; then
-  uv pip install --no-build-isolation --no-binary flash-attn flash-attn==2.7.4.post1 || echo "flash-attn install skipped/failed; continuing"
+  CXX11_ABI=$(python -c "import torch; print(int(torch.compiled_with_cxx11_abi()))")
+  echo "Detected PyTorch CXX11 ABI: $CXX11_ABI"
+  CXXFLAGS="-D_GLIBCXX_USE_CXX11_ABI=${CXX11_ABI}" \
+    uv pip install --no-build-isolation --no-binary flash-attn --no-cache flash-attn==2.7.4.post1 \
+    || echo "flash-attn install skipped/failed; continuing"
 else
   echo "Skipping flash-attn (non-Linux or INSTALL_FLASH_ATTN=0)"
 fi
