@@ -1,5 +1,6 @@
 #!/bin/bash
 # bash examples/robocasa-gr1-tabletop-tasks/launch_eval.sh <CHECKPOINT_PATH>
+# bash examples/robocasa-gr1-tabletop-tasks/launch_eval.sh /fsx/rlwrld/sejune/gr00t-n16/finetune_from_pretrain_checkpoints/gr1_tabletop/PT[egodex_and_vitra_allex_and_gr1_and_tabletop_BS4096_LR1e-4_MAX40000]__FT[BS1536_LR3e-5_MAX60000_TVfalse_ETGR1_OPfalse]/9665_1/PT[egodex_and_vitra_allex_and_gr1_and_tabletop_BS4096_LR1e-4_MAX40000]__FT[BS1536_LR3e-5_MAX60000_TVfalse_ETGR1_OPfalse]_9665_1/checkpoint-60000 /fsx/rlwrld/sejune/gr00t-n16 /fsx/rlwrld/sejune/gr00t-n16/.venv /fsx/rlwrld/sejune/gr00t-n16/examples/robocasa-gr1-tabletop-tasks/results/test_debug
 mkdir -p slurm-logs
 
 # Default values
@@ -41,21 +42,28 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [ -z "$MODEL_PATH" ]; then
-    MODEL_PATH="nvidia/GR00T-N1.6-3B"
-fi
+# if [ -z "$MODEL_PATH" ]; then
+#     MODEL_PATH="nvidia/GR00T-N1.6-3B"
+# fi
 
 if [ ! -d "$MODEL_PATH" ] && [ "$MODEL_PATH" != "nvidia/GR00T-N1.6-3B" ]; then
   echo "Error: Checkpoint path $MODEL_PATH does not exist."
   exit 1
 fi
 CHECKPOINT_NAME=$(basename "$MODEL_PATH")
-EXPERIMENT_NAME=$(basename "$(dirname "$(dirname "$(dirname "$MODEL_PATH")")")")
+EXPERIMENT_NAME=$(basename "$(dirname "$MODEL_PATH")")
 DATE_STR=$(date +%Y-%m-%d_%H-%M-%S)_${RANDOM}
+
+# Extract PT variant from experiment name (e.g. PT[egodex_...] -> PT[egodex_...])
+# Falls back to GR00T-N1.6-3B for the base model
+PT_VARIANT=$(echo "$EXPERIMENT_NAME" | grep -o 'PT\[[^]]*\]')
+if [ -z "$PT_VARIANT" ]; then
+    PT_VARIANT="GR00T-N1.6-3B"
+fi
 
 # Define Result Directory with Experiment Name, Checkpoint, and Date
 if [ -z "$RESULT_BASE_DIR" ]; then
-    RESULT_BASE_DIR="examples/robocasa-gr1-tabletop-tasks/results"
+    RESULT_BASE_DIR="examples/robocasa-gr1-tabletop-tasks/results/${PT_VARIANT}"
 fi
 RESULT_DIR="${RESULT_BASE_DIR}/${EXPERIMENT_NAME}_${CHECKPOINT_NAME}_${DATE_STR}"
 mkdir -p "$RESULT_DIR"
@@ -88,7 +96,7 @@ export VENV_PATH
 
 # Submit Array Job
 echo "Submitting Array Job..."
-JOB_ID=$(sbatch --parsable --export=ALL examples/robocasa-gr1-tabletop-tasks/eval_gr1_slurm.sh)
+JOB_ID=$(sbatch -p l40s-gpu --parsable --export=ALL examples/robocasa-gr1-tabletop-tasks/eval_gr1_slurm.sh)
 JOB_ID=$(echo "$JOB_ID" | cut -d';' -f1) # Sanitize Job ID (in case of cluster name)
 
 if [ -z "$JOB_ID" ]; then
@@ -100,7 +108,7 @@ echo "Array Job ID: $JOB_ID"
 # Submit Report Job with Dependency (explicit per-task dependency to avoid array job resolution bug)
 echo "Submitting Report Job (dependent on $JOB_ID)..."
 DEP_STR=$(printf "afterany"; for i in $(seq 0 23); do printf ":${JOB_ID}_%d" $i; done)
-REPORT_JOB_ID=$(sbatch --parsable --dependency=$DEP_STR --export=ALL examples/robocasa-gr1-tabletop-tasks/finalize_report_slurm.sh)
+REPORT_JOB_ID=$(sbatch -p l40s-gpu --parsable --dependency=$DEP_STR --export=ALL examples/robocasa-gr1-tabletop-tasks/finalize_report_slurm.sh)
 REPORT_JOB_ID=$(echo "$REPORT_JOB_ID" | cut -d';' -f1) # Sanitize Job ID
 
 if [ -z "$REPORT_JOB_ID" ]; then
