@@ -1,6 +1,7 @@
 #!/bin/bash
 # Backfill launcher for incomplete evaluation runs.
 # Scans result directories for missing task JSONs and re-submits only those tasks.
+# Handles both flat (results/run_dir/) and nested (results/PT[...]/run_dir/) layouts.
 #
 # Usage:
 #   bash examples/robocasa-gr1-tabletop-tasks/launch_backfill.sh [--dry-run]
@@ -11,7 +12,12 @@ mkdir -p slurm-logs
 BASE_PATH=$(pwd)
 VENV_PATH=${BASE_PATH}/.venv
 RESULTS_DIR="examples/robocasa-gr1-tabletop-tasks/results"
-CHECKPOINT_BASE="finetune_checkpoints/gr1_tabletop"
+
+# Both checkpoint base directories (from-scratch and from-pretrain finetunes)
+CHECKPOINT_BASES=(
+    "finetune_checkpoints/gr1_tabletop"
+    "finetune_from_pretrain_checkpoints/gr1_tabletop"
+)
 
 DRY_RUN=false
 if [[ "${1:-}" == "--dry-run" ]]; then
@@ -47,13 +53,64 @@ EXPECTED_JSONS=(
     "PosttrainPnPNovelFromTrayToTieredshelfSplitA_GR1ArmsAndWaistFourierHands_Env.json"
 )
 
+# Collect all run directories (handles both flat and nested layouts)
+run_dirs=()
+for entry in "$RESULTS_DIR"/*/; do
+    entry="${entry%/}"
+    # Check if this directory itself contains task JSONs
+    has_jsons=false
+    for json in "${EXPECTED_JSONS[@]}"; do
+        if [[ -f "$entry/$json" ]]; then
+            has_jsons=true
+            break
+        fi
+    done
+
+    if [[ "$has_jsons" == true ]]; then
+        # Flat layout: results/run_dir/
+        run_dirs+=("$entry")
+    else
+        # Nested layout: results/group_dir/run_dir/ — scan subdirectories
+        for sub in "$entry"/*/; do
+            sub="${sub%/}"
+            [[ -d "$sub" ]] && run_dirs+=("$sub")
+        done
+    fi
+done
+
+# Helper: resolve MODEL_PATH from experiment name and checkpoint name
+resolve_model_path() {
+    local experiment_name="$1"
+    local checkpoint_name="$2"
+
+    for ckpt_base in "${CHECKPOINT_BASES[@]}"; do
+        if [[ ! -d "$ckpt_base" ]]; then
+            continue
+        fi
+        # Search: {ckpt_base}/{ft_name}/{slurm_id}/{experiment_name}/{checkpoint_name}
+        for ft_dir in "$ckpt_base"/*/; do
+            ft_dir="${ft_dir%/}"
+            [[ -d "$ft_dir" ]] || continue
+            for slurm_id_dir in "$ft_dir"/*/; do
+                slurm_id_dir="${slurm_id_dir%/}"
+                [[ -d "$slurm_id_dir" ]] || continue
+                local candidate="$slurm_id_dir/$experiment_name/$checkpoint_name"
+                if [[ -d "$candidate" ]]; then
+                    echo "$candidate"
+                    return 0
+                fi
+            done
+        done
+    done
+    return 1
+}
+
 total_dirs=0
 incomplete_dirs=0
 total_missing_tasks=0
 submitted_jobs=0
 
-for run_dir in "$RESULTS_DIR"/*/; do
-    run_dir="${run_dir%/}"
+for run_dir in "${run_dirs[@]}"; do
     dir_name=$(basename "$run_dir")
     total_dirs=$((total_dirs + 1))
 
@@ -81,7 +138,6 @@ for run_dir in "$RESULTS_DIR"/*/; do
     # Parse result dir name to extract experiment name and checkpoint name.
     # Format: {EXPERIMENT_NAME}_{CHECKPOINT_NAME}_{DATE}_{TIME}_{SEED}
     # CHECKPOINT_NAME is always "checkpoint-NNNNN"
-    # We extract it by matching the pattern.
     if [[ "$dir_name" =~ ^(.+)_(checkpoint-[0-9]+)_([0-9]{4}-[0-9]{2}-[0-9]{2}_.+)$ ]]; then
         EXPERIMENT_NAME="${BASH_REMATCH[1]}"
         CHECKPOINT_NAME="${BASH_REMATCH[2]}"
@@ -90,20 +146,11 @@ for run_dir in "$RESULTS_DIR"/*/; do
         continue
     fi
 
-    # Resolve MODEL_PATH from the checkpoint directory structure:
-    # finetune_checkpoints/gr1_tabletop/{EXPERIMENT_NAME}/{slurm_subdir}/{EXPERIMENT_NAME}_{slurm_subdir}/{CHECKPOINT_NAME}
-    exp_base="$CHECKPOINT_BASE/$EXPERIMENT_NAME"
-    if [[ ! -d "$exp_base" ]]; then
-        echo "WARNING: Experiment dir not found: $exp_base, skipping $dir_name"
-        continue
-    fi
+    # Resolve MODEL_PATH across all checkpoint bases
+    MODEL_PATH=$(resolve_model_path "$EXPERIMENT_NAME" "$CHECKPOINT_NAME") || true
 
-    # Each experiment has exactly one subdirectory
-    slurm_subdir=$(ls "$exp_base" | head -1)
-    MODEL_PATH="$exp_base/$slurm_subdir/${EXPERIMENT_NAME}_${slurm_subdir}/$CHECKPOINT_NAME"
-
-    if [[ ! -d "$MODEL_PATH" ]]; then
-        echo "WARNING: Checkpoint not found: $MODEL_PATH, skipping $dir_name"
+    if [[ -z "$MODEL_PATH" || ! -d "$MODEL_PATH" ]]; then
+        echo "WARNING: Checkpoint not found for $EXPERIMENT_NAME/$CHECKPOINT_NAME, skipping $dir_name"
         continue
     fi
 
@@ -139,7 +186,7 @@ for run_dir in "$RESULTS_DIR"/*/; do
     export BASE_PATH="$BASE_PATH"
     export VENV_PATH="$VENV_PATH"
 
-    JOB_ID=$(sbatch --parsable --export=ALL --array="$ARRAY_SPEC" \
+    JOB_ID=$(sbatch -p l40s-gpu --parsable --export=ALL --array="$ARRAY_SPEC" \
         examples/robocasa-gr1-tabletop-tasks/eval_gr1_slurm.sh)
     JOB_ID=$(echo "$JOB_ID" | cut -d';' -f1)
 
@@ -157,7 +204,7 @@ for run_dir in "$RESULTS_DIR"/*/; do
         DEP_STR+=":${JOB_ID}_${idx}"
     done
 
-    REPORT_JOB_ID=$(sbatch --parsable --dependency="$DEP_STR" --export=ALL \
+    REPORT_JOB_ID=$(sbatch -p l40s-gpu --parsable --dependency="$DEP_STR" --export=ALL \
         examples/robocasa-gr1-tabletop-tasks/finalize_report_slurm.sh)
     REPORT_JOB_ID=$(echo "$REPORT_JOB_ID" | cut -d';' -f1)
 
