@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=pretrain-resume
-#SBATCH --output=slurm-logs/%A_%a-pretrain-resume.out
-#SBATCH --error=slurm-logs/%A_%a-pretrain-resume.err
+#SBATCH --output=slurm-logs/pretrain/%A_%a-pretrain-resume.out
+#SBATCH --error=slurm-logs/pretrain/%A_%a-pretrain-resume.err
 #SBATCH --partition=h100,sejune,rlwrld
 #SBATCH --exclude=worker-node1001
 #SBATCH --gpus-per-node=8
@@ -87,8 +87,8 @@ echo "Found checkpoint: $LAST_CHECKPOINT"
 # ============================================
 # Activate environment and set paths
 # ============================================
-source /rlwrld1/home/sejune/gr00t-n16/.venv/bin/activate
-BASE_PATH=/rlwrld1/home/sejune/gr00t-n16
+source /fsx/rlwrld/sejune/gr00t-n16/.venv/bin/activate
+BASE_PATH=/fsx/rlwrld/sejune/gr00t-n16
 
 # Use the SAME output directory as the original run (critical for resume!)
 OUTPUT_DIR=$CHECKPOINT_DIR
