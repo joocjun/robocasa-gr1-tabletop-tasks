@@ -3,12 +3,103 @@
 #SBATCH --output=slurm-logs/finetune_gr1_tabletop_from_pretrain/%A_%a-gr1_tabletop_N1.6_from_pretrain.out
 #SBATCH --error=slurm-logs/finetune_gr1_tabletop_from_pretrain/%A_%a-gr1_tabletop_N1.6_from_pretrain.err
 #SBATCH --partition=h100,sejune
-#SBATCH --exclude=worker-node1001
 #SBATCH --gpus-per-node=8
-#SBATCH --array=0-5
+#SBATCH --array=1
 #SBATCH --nodes=1
 
 : '
+### For AWS ###
+# Short name: egodex_and_vitra_allex
+sbatch --partition=rlwrld-gpu -x rlwrld-gpu-st-p5en-48xl-[1,2,3] --gpus-per-node=4 runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS1024_LR1e-4_MAX160000_RDtrue_TVfalse_DATAbsz1024_egodex_and_vitra_allex_and_gr1_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+sbatch --partition=rlwrld-gpu -x rlwrld-gpu-st-p5en-48xl-[1,2,3] --gpus-per-node=2 runner/pretrain/resume_pretrain.sh \                                                                                                                                                                                            
+    "/fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS1024_LR1e-4_MAX160000_RDtrue_TVfalse_DATAbsz1024_egodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml/11811_/GR00T-N1.6-3B_BS1024_LR1e-4_MAX160000_RDtrue_TVfalse_DATAbsz1024_egodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml_11811_" \                                                                                                                                                     
+    runner/pretrain/configs/bsz1024_egodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml
+
+
+# Short name: egodex_and_vitra_allex
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX20000_RDtrue_TVfalse_DATAegodex_and_vitra_allex_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+# Short name: egodex_and_vitra_allexrel
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX20000_RDtrue_TVfalse_DATAegodex_and_vitra_allexrel_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+# Short name: egodex_and_vitra_gr1
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX20000_RDtrue_TVfalse_DATAegodex_and_vitra_gr1_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+# Short name: vitra_allex_and_gr1
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX20000_RDtrue_TVfalse_DATAvitra_allex_and_gr1_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+# Short name: vitra_allexrel_and_gr1
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX20000_RDtrue_TVfalse_DATAvitra_allexrel_and_gr1_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+# Short name: egodex_allex_and_gr1
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX40000_RDtrue_TVfalse_DATAegodex_allex_and_gr1_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+# Short name: egodex_allexabs_and_gr1
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX40000_RDtrue_TVfalse_DATAegodex_allexabs_and_gr1_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+# Short name: egodex_and_vitra_allex_and_gr1_and_tabletop
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX40000_RDtrue_TVfalse_DATAegodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+# Short name: egodex_and_vitra_allex_and_gr1
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX40000_RDtrue_TVfalse_DATAegodex_and_vitra_allex_and_gr1_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+# Short name: egodex_and_vitra_allexabs_and_gr1_and_tabletop
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX40000_RDtrue_TVfalse_DATAegodex_and_vitra_allexabs_and_gr1_and_tabletop_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+# Short name: egodex_and_vitra_allexabs_and_gr1
+sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX40000_RDtrue_TVfalse_DATAegodex_and_vitra_allexabs_and_gr1_dataset.yaml \
+    --base-path /fsx/rlwrld/sejune/gr00t-n16 \
+    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
+
+### For on-prem ###
+
 # Short name: egodex_and_vitra_allex
 sbatch runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
     --pretrain-model-path /rlwrld1/home/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS4096_LR1e-4_MAX20000_RDtrue_TVfalse_DATAegodex_and_vitra_allex_dataset.yaml \
@@ -42,6 +133,7 @@ export OMP_NUM_THREADS=8
 
 # Parse command line arguments
 PRETRAIN_MODEL_PATH=""
+AUTO_EVAL=true
 while [[ $# -gt 0 ]]; do
   case $1 in
     --pretrain-model-path)
@@ -59,6 +151,10 @@ while [[ $# -gt 0 ]]; do
     --venv-path)
       VENV_PATH="$2"
       shift; shift
+      ;;
+    --no-auto-eval)
+      AUTO_EVAL=false
+      shift
       ;;
     *)
       echo "Unknown argument: $1"
@@ -194,17 +290,25 @@ if [ "$OVERRIDE_PRETRAINING_STATISTICS" = true ]; then
 fi
 
 ## Experiment naming
-BASE_MODEL_NAME=$(basename "$BASE_MODEL_PATH")
+# Extract pretrain hyperparams from pretrain dir name
+# Format: GR00T-N1.6-3B_BS{bs}_LR{lr}_MAX{max}_RD{rd}_TV{tv}_DATA{data}_dataset.yaml
+PRETRAIN_BS=$(echo "$PRETRAIN_DIR_NAME" | sed 's/.*_BS\([^_]*\)_.*/\1/')
+PRETRAIN_LR=$(echo "$PRETRAIN_DIR_NAME" | sed 's/.*_LR\([^_]*\)_.*/\1/')
+PRETRAIN_MAX=$(echo "$PRETRAIN_DIR_NAME" | sed 's/.*_MAX\([^_]*\)_.*/\1/')
+
 TRUE_BATCH_SIZE=$((GLOBAL_BATCH_SIZE * GRADIENT_ACCUMULATION_STEPS))
-EXPERIMENT_NAME=${BASE_MODEL_NAME}_BS${TRUE_BATCH_SIZE}_LR${LEARNING_RATE}_MAX${MAX_STEPS}_RDfalse_TV${TUNE_VISUAL}_ET${EMBODIMENT_TAG}_OP${OVERRIDE_PRETRAINING_STATISTICS}
-OUTPUT_DIR=${BASE_PATH}/finetune_from_pretrain_checkpoints/gr1_tabletop/${PRETRAIN_SHORT_NAME}/${EXPERIMENT_NAME}/${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}
+PRETRAIN_TAG="PT[${PRETRAIN_SHORT_NAME}_BS${PRETRAIN_BS}_LR${PRETRAIN_LR}_MAX${PRETRAIN_MAX}]"
+FINETUNE_TAG="FT[BS${TRUE_BATCH_SIZE}_LR${LEARNING_RATE}_MAX${MAX_STEPS}_TV${TUNE_VISUAL}_ET${EMBODIMENT_TAG}_OP${OVERRIDE_PRETRAINING_STATISTICS}]"
+EXPERIMENT_NAME="${PRETRAIN_TAG}__${FINETUNE_TAG}"
+OUTPUT_DIR=${BASE_PATH}/finetune_from_pretrain_checkpoints/gr1_tabletop/${EXPERIMENT_NAME}/${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}
 
 MASTER_PORT=$((29500 + SLURM_ARRAY_TASK_ID))
 echo "Using MASTER_PORT=$MASTER_PORT"
 
 echo "=== Dry-run summary ==="
 echo "BASE_MODEL_PATH: $BASE_MODEL_PATH"
-echo "PRETRAIN_SHORT_NAME: $PRETRAIN_SHORT_NAME"
+echo "PRETRAIN_TAG: $PRETRAIN_TAG"
+echo "FINETUNE_TAG: $FINETUNE_TAG"
 echo "DATASET_PATH: $DATASET_PATH"
 echo "EXPERIMENT_NAME: $EXPERIMENT_NAME"
 echo "OUTPUT_DIR: $OUTPUT_DIR"
@@ -238,33 +342,38 @@ uv run torchrun --nproc_per_node=$NUM_GPUS --rdzv_endpoint=localhost:$MASTER_POR
 
 ## Launch evaluation for all checkpoints
 RET_CODE=$?
-REPEATS=5
 
-RESULT_BASE_DIR="${BASE_PATH}/examples/robocasa-gr1-tabletop-tasks/results/${PRETRAIN_SHORT_NAME}"
-
-if [ $RET_CODE -eq 0 ]; then
-    echo "Finetuning finished successfully."
-
-    CHECKPOINTS=$(find ${OUTPUT_DIR} -maxdepth 2 -type d -name 'checkpoint-*' 2>/dev/null | sort -V)
-
-    if [ -n "$CHECKPOINTS" ]; then
-        echo "Found checkpoints:"
-        echo "$CHECKPOINTS"
-
-        for CHECKPOINT in $CHECKPOINTS; do
-            echo "Launching evaluation for: $CHECKPOINT"
-            for i in $(seq 1 $REPEATS); do
-                bash examples/robocasa-gr1-tabletop-tasks/launch_eval.sh \
-                    --checkpoint "$CHECKPOINT" \
-                    --base-path "$BASE_PATH" \
-                    --venv-path "$VENV_PATH" \
-                    --result-base-dir "$RESULT_BASE_DIR"
-            done
-        done
-    else
-        echo "No checkpoint found in $OUTPUT_DIR"
-    fi
-else
+if [ $RET_CODE -ne 0 ]; then
     echo "Finetuning failed with error code $RET_CODE"
     exit $RET_CODE
+fi
+
+echo "Finetuning finished successfully."
+
+if [ "$AUTO_EVAL" = false ]; then
+    echo "Auto-eval disabled (--no-auto-eval). Skipping evaluation."
+    exit 0
+fi
+
+REPEATS=1
+RESULT_BASE_DIR="${BASE_PATH}/examples/robocasa-gr1-tabletop-tasks/results"
+
+CHECKPOINTS=$(find ${OUTPUT_DIR} -maxdepth 2 -type d -name 'checkpoint-*' 2>/dev/null | sort -V)
+
+if [ -n "$CHECKPOINTS" ]; then
+    echo "Found checkpoints:"
+    echo "$CHECKPOINTS"
+
+    for CHECKPOINT in $CHECKPOINTS; do
+        echo "Launching evaluation for: $CHECKPOINT"
+        for i in $(seq 1 $REPEATS); do
+            bash examples/robocasa-gr1-tabletop-tasks/launch_eval.sh \
+                --checkpoint "$CHECKPOINT" \
+                --base-path "$BASE_PATH" \
+                --venv-path "$VENV_PATH" \
+                --result-base-dir "$RESULT_BASE_DIR"
+        done
+    done
+else
+    echo "No checkpoint found in $OUTPUT_DIR"
 fi
