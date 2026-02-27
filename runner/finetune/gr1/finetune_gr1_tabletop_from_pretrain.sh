@@ -16,9 +16,6 @@ sbatch --partition=rlwrld-gpu -x rlwrld-gpu-st-p5en-48xl-[1,2,3] --gpus-per-node
     --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
     --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
 
-sbatch --partition=rlwrld-gpu -x rlwrld-gpu-st-p5en-48xl-[1,2,3] --gpus-per-node=2 runner/pretrain/resume_pretrain.sh \                                                                                                                                                                                            
-    "/fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS1024_LR1e-4_MAX160000_RDtrue_TVfalse_DATAbsz1024_egodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml/11811_/GR00T-N1.6-3B_BS1024_LR1e-4_MAX160000_RDtrue_TVfalse_DATAbsz1024_egodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml_11811_" \                                                                                                                                                     
-    runner/pretrain/configs/bsz1024_egodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml
 
 
 # Short name: egodex_and_vitra_allex

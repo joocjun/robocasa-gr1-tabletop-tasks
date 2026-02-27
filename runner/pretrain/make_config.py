@@ -69,6 +69,47 @@ Usage examples:
 
     # E-rel. Egodex + VITRA ALLEX (matches old egodex_and_vitra_dataset.yaml)
     python runner/pretrain/make_config.py --datasets egodex_allex,vitra_allex --modality human_allex_relative -o runner/pretrain/configs/egodex_and_vitra_allexrel_dataset.yaml
+
+
+
+    # A-bsz1024. Everything + Tabletop + global batch size 1024 
+    python runner/pretrain/make_config.py --datasets egodex_allex,egodex_gr1,vitra_allex,vitra_gr1,gr1_tabletop --modality human_allex_relative,gr1,gr1_tabletop -gbs 1024 -o runner/pretrain/configs/bsz1024_egodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml
+
+    # B-bsz1024. Everythin + global batch size 1024 (matches old egodex_and_vitra_allex_and_gr1.yaml)
+    python runner/pretrain/make_config.py --datasets egodex_allex,egodex_gr1,vitra_allex,vitra_gr1 --modality human_allex_relative,gr1 -gbs 1024 -o runner/pretrain/configs/bsz1024_egodex_and_vitra_allex_and_gr1_dataset.yaml
+
+
+    # C-bsz1024. Combined ALLEX+GR1 + global batch size 1024 (matches old egodex_allex_and_gr1_dataset.yaml)
+    python runner/pretrain/make_config.py --datasets egodex_allex,egodex_gr1 --modality human_allex_relative,gr1 -gbs 1024 -o runner/pretrain/configs/bsz1024_egodex_allex_and_gr1_dataset.yaml
+
+    # D-abs-bsz1024. VITRA ALLEX and GR1 + global batch size 1024 (matches old vitra_allex_and_gr1_dataset.yaml)
+    python runner/pretrain/make_config.py --datasets vitra_allex,vitra_gr1 --modality human_allex,gr1 -gbs 1024 -o runner/pretrain/configs/bsz1024_vitra_allex_and_gr1_dataset.yaml
+
+    # E-abs-bsz1024. Egodex + VITRA ALLEX (matches old egodex_and_vitra_dataset.yaml)
+    python runner/pretrain/make_config.py --datasets egodex_allex,vitra_allex --modality human_allex -gbs 1024 -o runner/pretrain/configs/bsz1024_egodex_and_vitra_allex_dataset.yaml
+
+    # F-bsz1024. Egodex + VITRA GR1 
+    python runner/pretrain/make_config.py --datasets egodex_gr1,vitra_gr1 --modality gr1 -gbs 1024 -o runner/pretrain/configs/bsz1024_egodex_and_vitra_gr1_dataset.yaml
+
+
+    --- 
+
+    # A-abs-bsz1024. Everything + Tabletop + global batch size 1024
+    python runner/pretrain/make_config.py --datasets egodex_allex,egodex_gr1,vitra_allex,vitra_gr1,gr1_tabletop --modality human_allex,gr1,gr1_tabletop -gbs 1024 -o runner/pretrain/configs/bsz1024_egodex_and_vitra_allexabs_and_gr1_and_tabletop_dataset.yaml
+
+    # B-abs-bsz1024. Everything + global batch size 1024 (matches old egodex_and_vitra_allex_and_gr1.yaml)
+    python runner/pretrain/make_config.py --datasets egodex_allex,egodex_gr1,vitra_allex,vitra_gr1 --modality human_allex,gr1 -gbs 1024 -o runner/pretrain/configs/bsz1024_egodex_and_vitra_allexabs_and_gr1_dataset.yaml
+
+
+    # C-abs-bsz1024. Combined ALLEX+GR1 + global batch size 1024 (matches old egodex_allex_and_gr1_dataset.yaml)
+    python runner/pretrain/make_config.py --datasets egodex_allex,egodex_gr1 --modality human_allex,gr1 -gbs 1024 -o runner/pretrain/configs/bsz1024_egodex_allexabs_and_gr1_dataset.yaml
+    
+
+    # D-rel-bsz1024. VITRA ALLEX and GR1 + global batch size 1024 (matches old vitra_allex_and_gr1_dataset.yaml)
+    python runner/pretrain/make_config.py --datasets vitra_allex,vitra_gr1 --modality human_allex_relative,gr1 -gbs 1024 -o runner/pretrain/configs/bsz1024_vitra_allexrel_and_gr1_dataset.yaml
+
+    # E-rel-bsz1024. Egodex + VITRA ALLEX + global batch size 1024 (matches old egodex_and_vitra_dataset.yaml)
+    python runner/pretrain/make_config.py --datasets egodex_allex,vitra_allex --modality human_allex_relative -gbs 1024 -o runner/pretrain/configs/bsz1024_egodex_and_vitra_allexrel_dataset.yaml
 """
 
 import argparse
