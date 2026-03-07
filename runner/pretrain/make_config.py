@@ -110,6 +110,7 @@ Usage examples:
 
     # E-rel-bsz1024. Egodex + VITRA ALLEX + global batch size 1024 (matches old egodex_and_vitra_dataset.yaml)
     python runner/pretrain/make_config.py --datasets egodex_allex,vitra_allex --modality human_allex_relative -gbs 1024 -o runner/pretrain/configs/bsz1024_egodex_and_vitra_allexrel_dataset.yaml
+
 """
 
 import argparse
@@ -124,10 +125,10 @@ import yaml
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[1]  # runner/pretrain -> repo root
 
-EGODEX_ALLEX_BASE = "/fsx/ns1/datasets/egodex_RobotName.ALLEX_multi_high_zed_mini_20_left_v5_lerobot/allex"
-EGODEX_GR1_BASE = "/fsx/ns1/datasets/egodex_RobotName.GR1_multi_egoview_camera_v4_lerobot/gr1"
-VITRA_ALLEX_BASE = "/fsx/ns1/datasets/vitra_RobotName.ALLEX_multi_high_zed_mini_20_left_v5_lerobot/allex"
-VITRA_GR1_BASE = "/fsx/ns1/datasets/vitra_RobotName.GR1_multi_egoview_camera_v4_lerobot/gr1"
+EGODEX_ALLEX_BASE = "/fsx/ns1/datasets/egodex_RobotName.ALLEX_multi_upper_left_camera_optical_v6_lerobot/allex"
+EGODEX_GR1_BASE = "/fsx/ns1/datasets/egodex_RobotName.GR1_multi_egoview_camera_v6_lerobot/gr1"
+VITRA_ALLEX_BASE = "/fsx/ns1/datasets/vitra_RobotName.ALLEX_multi_upper_left_camera_optical_v6_lerobot/allex"
+VITRA_GR1_BASE = "/fsx/ns1/datasets/vitra_RobotName.GR1_multi_egoview_camera_v6_lerobot/gr1"
 GR1_TABLETOP_BASE = "/fsx/ns1/datasets/gr1_mg_gr00t_2400"
 
 MODALITY_CONFIG_PATHS = {

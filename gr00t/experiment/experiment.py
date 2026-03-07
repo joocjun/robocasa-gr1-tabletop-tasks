@@ -10,6 +10,7 @@ import torch
 import torch.distributed as dist
 from transformers import TrainingArguments, set_seed
 import wandb
+from datetime import timedelta
 
 from gr00t.configs.base_config import Config
 
@@ -105,7 +106,7 @@ def run(config: Config):
     if dist.is_initialized():
         global_rank = dist.get_rank()
     elif "WORLD_SIZE" in os.environ and int(os.environ["WORLD_SIZE"]) > 1:
-        dist.init_process_group(backend="nccl")
+        dist.init_process_group(backend="nccl", timeout=timedelta(seconds=72000))
         # only meaningful for torchrun, for ray it is always 0
         local_rank = int(os.environ["LOCAL_RANK"])
         torch.cuda.set_device(local_rank)

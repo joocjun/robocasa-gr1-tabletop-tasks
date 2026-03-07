@@ -4,19 +4,20 @@
 #SBATCH --error=slurm-logs/finetune_gr1_tabletop_from_pretrain/%A_%a-gr1_tabletop_N1.6_from_pretrain.err
 #SBATCH --partition=h100,sejune
 #SBATCH --gpus-per-node=8
-#SBATCH --array=1
+#SBATCH --exclude=rlwrld-gpu-st-p5en-48xl-[1,2,3]
+#SBATCH --array=0
 #SBATCH --nodes=1
 
 : '
 ### For AWS ###
 # Short name: egodex_and_vitra_allex
-sbatch --partition=rlwrld-gpu -x rlwrld-gpu-st-p5en-48xl-[1,2,3] --gpus-per-node=4 runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
-    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS1024_LR1e-4_MAX160000_RDtrue_TVfalse_DATAbsz1024_egodex_and_vitra_allex_and_gr1_dataset.yaml \
+sbatch --partition=rlwrld-gpu -x rlwrld-gpu-st-p5en-48xl-[1,2,3] --gpus-per-node=8 runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
+    --pretrain-model-path /fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS1024_LR1e-4_MAX80000_RDtrue_TVfalse_DATAbsz1024_egodex_and_vitra_gr1_dataset.yaml/16865_/GR00T-N1.6-3B_BS1024_LR1e-4_MAX80000_RDtrue_TVfalse_DATAbsz1024_egodex_and_vitra_gr1_dataset.yaml_16865_ \
     --base-path /fsx/rlwrld/sejune/gr00t-n16 \
     --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
     --venv-path /fsx/rlwrld/sejune/gr00t-n16/.venv 
 
-
+sbatch --partition=rlwrld-gpu -x rlwrld-gpu-st-p5en-48xl-[1,2,3] --gpus-per-node=4 runner/pretrain/resume_pretrain.sh "/fsx/rlwrld/sejune/gr00t-n16/pretrain_checkpoints/GR00T-N1.6-3B_BS1024_LR1e-4_MAX160000_RDtrue_TVfalse_DATAbsz1024_egodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml/11811_/GR00T-N1.6-3B_BS1024_LR1e-4_MAX160000_RDtrue_TVfalse_DATAbsz1024_egodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml_11811_" runner/pretrain/configs/bsz1024_egodex_and_vitra_allex_and_gr1_and_tabletop_dataset.yaml
 
 # Short name: egodex_and_vitra_allex
 sbatch --partition=rlwrld-gpu runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \

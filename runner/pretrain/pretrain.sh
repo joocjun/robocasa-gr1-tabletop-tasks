@@ -4,6 +4,7 @@
 #SBATCH --error=slurm-logs/pretrain/%A_%a-pretrain.err
 #SBATCH --partition=rlwrld-gpu
 #SBATCH --gpus-per-node=8
+#SBATCH --exclude=rlwrld-gpu-st-p5en-48xl-[1-3]
 #SBATCH --nodes=1
 
 # ============================================
