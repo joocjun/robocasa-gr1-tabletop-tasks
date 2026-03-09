@@ -2,12 +2,10 @@
 #SBATCH --job-name=gr1-eval-report
 #SBATCH --output=slurm-logs/%j-gr1-eval-report.out
 #SBATCH --error=slurm-logs/%j-gr1-eval-report.err
-#SBATCH --partition=sejune,rlwrld,background
+#SBATCH --partition=rlwrld,background
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=10
 #SBATCH --gpus-per-node=1
-#SBATCH --mem=8G
 #SBATCH --time=00:30:00
 
 # Load environment

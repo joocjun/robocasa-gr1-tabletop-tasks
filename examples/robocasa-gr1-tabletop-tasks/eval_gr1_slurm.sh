@@ -2,7 +2,7 @@
 #SBATCH --job-name=gr1-eval-tabletop
 #SBATCH --output=slurm-logs/%A_%a-gr1-eval-tabletop.out
 #SBATCH --error=slurm-logs/%A_%a-gr1-eval-tabletop.err
-#SBATCH --partition=sejune,background,rlwrld
+#SBATCH --partition=background,rlwrld
 #SBATCH --time=47:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
