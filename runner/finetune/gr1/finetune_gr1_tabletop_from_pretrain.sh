@@ -238,7 +238,7 @@ uv run torchrun --nproc_per_node=$NUM_GPUS --rdzv_endpoint=localhost:$MASTER_POR
 
 ## Launch evaluation for all checkpoints
 RET_CODE=$?
-REPEATS=5
+REPEATS=1
 
 RESULT_BASE_DIR="${BASE_PATH}/examples/robocasa-gr1-tabletop-tasks/results/${PRETRAIN_SHORT_NAME}"
 
