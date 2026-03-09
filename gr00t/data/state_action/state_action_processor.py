@@ -143,6 +143,32 @@ class StateActionProcessor:
                         "std": std_vals,
                     }
 
+            ##NOTE(SJ): Synthesize placeholder norm_params for joint groups that exist
+            ## in the unified modality config but are missing from the loaded statistics
+            ## (e.g., 'neck' is in unified_gr1_config but not in the base nvidia checkpoint).
+            ## These placeholders use identity normalization (min=0, max=1, mean=0, std=1)
+            ## and will be overwritten when the dataset computes real statistics via
+            ## set_statistics(). This prevents KeyErrors during processor initialization.
+            if embodiment_tag in self.modality_configs:
+                for modality in ["state", "action"]:
+                    if modality not in self.modality_configs[embodiment_tag]:
+                        continue
+                    modality_config = self.modality_configs[embodiment_tag][modality]
+                    if not hasattr(modality_config, "expected_dims") or modality_config.expected_dims is None:
+                        continue
+                    if modality not in self.norm_params[embodiment_tag]:
+                        self.norm_params[embodiment_tag][modality] = {}
+                    for key in modality_config.modality_keys:
+                        if key not in self.norm_params[embodiment_tag][modality]:
+                            dim = modality_config.expected_dims[key]
+                            self.norm_params[embodiment_tag][modality][key] = {
+                                "min": np.zeros(dim),
+                                "max": np.ones(dim),
+                                "dim": np.array(dim),
+                                "mean": np.zeros(dim),
+                                "std": np.ones(dim),
+                            }
+
             # Override absolute action stats with relative stats where specified
             if "action" in self.modality_configs[embodiment_tag]:
                 modality_keys = self.modality_configs[embodiment_tag]["action"].modality_keys
@@ -159,7 +185,17 @@ class StateActionProcessor:
                                     f"Relative action statistics required for embodiment '{embodiment_tag}' "
                                     f"but 'relative_action' not found in statistics"
                                 )
+                            ##NOTE(SJ): If relative_action stats are missing for a key that
+                            ## has expected_dims, skip — the placeholder norm_params (identity
+                            ## normalization) will be used until real stats arrive from the dataset.
                             if key not in self.statistics[embodiment_tag]["relative_action"]:
+                                modality_config = self.modality_configs[embodiment_tag]["action"]
+                                if (
+                                    hasattr(modality_config, "expected_dims")
+                                    and modality_config.expected_dims is not None
+                                    and key in modality_config.expected_dims
+                                ):
+                                    continue
                                 raise ValueError(
                                     f"Relative action statistics required for key '{key}' "
                                     f"in embodiment '{embodiment_tag}' but not found"

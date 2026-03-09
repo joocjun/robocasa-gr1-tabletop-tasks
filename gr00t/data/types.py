@@ -82,9 +82,25 @@ class ModalityConfig:
     mean_std_embedding_keys: list[str] | None = None
     """Optional list of keys to apply mean/std normalization. If None or empty, use min/max normalization for all keys."""
     action_configs: list[ActionConfig] | None = None
+    ##NOTE(SJ): expected_dims tells the processor how many dimensions each modality_key
+    ## should have. This is critical for the unified embodiment config: when a dataset
+    ## doesn't provide a joint group (e.g., tabletop data missing "neck"), the processor
+    ## uses expected_dims to insert the correct number of zeros and set action_mask=0
+    ## at the right positions. Without this, the processor can't know how wide the
+    ## zero-padding should be for a missing key.
+    ## Format: {"left_arm": 7, "neck": 3, ...} — one entry per modality_key.
+    ## If None, all keys MUST be present in the data (original behavior).
+    expected_dims: dict[str, int] | None = None
 
     def __post_init__(self):
         """Set default values for action-related fields if not specified."""
+        ##NOTE(SJ): Validate expected_dims covers all modality_keys if provided
+        if self.expected_dims is not None:
+            for key in self.modality_keys:
+                assert key in self.expected_dims, (
+                    f"expected_dims missing entry for modality_key '{key}'. "
+                    f"Got keys: {list(self.expected_dims.keys())}"
+                )
         if self.action_configs is not None:
             assert len(self.action_configs) == len(self.modality_keys), (
                 f"Number of action configs ({len(self.action_configs)}) must match number of modality keys ({len(self.modality_keys)})"

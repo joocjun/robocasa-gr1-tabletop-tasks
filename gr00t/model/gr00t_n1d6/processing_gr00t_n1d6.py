@@ -308,10 +308,33 @@ class Gr00tN1d6Processor(BaseProcessor):
 
         if normalized_actions:
             # Concatenate actions
-            action_keys = self.modality_configs[embodiment_tag.value]["action"].modality_keys
-            normalized_actions = torch.cat(
-                [torch.from_numpy(normalized_actions[key]) for key in action_keys], dim=-1
-            )  # (t, d)
+            action_config = self.modality_configs[embodiment_tag.value]["action"]
+            action_keys = action_config.modality_keys
+            ##NOTE(SJ): Handle missing joint groups gracefully for unified embodiment configs.
+            ## If a dataset doesn't provide a joint group listed in modality_keys (e.g., "neck"),
+            ## we use expected_dims to insert zeros at the correct position and track which
+            ## dims are real vs padded via per_key_mask. This keeps joint ordering consistent
+            ## across datasets sharing the same embodiment tag.
+            ## If expected_dims is not set, all keys must be present (original behavior).
+            action_parts = []
+            per_key_mask = []  # tracks which dims are real (1) vs zero-padded (0)
+            for key in action_keys:
+                if key in normalized_actions:
+                    part = torch.from_numpy(normalized_actions[key])
+                    action_parts.append(part)
+                    per_key_mask.append(torch.ones(part.shape[-1]))
+                else:
+                    assert action_config.expected_dims is not None, (
+                        f"Action key '{key}' not in data and expected_dims not set. "
+                        f"Either provide the data or set expected_dims in ModalityConfig."
+                    )
+                    dim = action_config.expected_dims[key]
+                    # Infer time dimension from a present key
+                    t = action_parts[0].shape[0] if action_parts else 1
+                    action_parts.append(torch.zeros(t, dim))
+                    per_key_mask.append(torch.zeros(dim))
+            normalized_actions = torch.cat(action_parts, dim=-1)  # (t, d)
+            per_key_mask = torch.cat(per_key_mask)  # (d,)
             action_dim = normalized_actions.shape[1]
             # Pad action to max_action_dim
             normalized_actions = torch.cat(
@@ -340,16 +363,33 @@ class Gr00tN1d6Processor(BaseProcessor):
             action_mask = torch.ones_like(normalized_actions)
             action_mask[action_horizon:] = 0
             action_mask[:, action_dim:] = 0
+            ##NOTE(SJ): Zero out mask for missing joint groups (per_key_mask=0 dims).
+            ## This ensures the loss ignores predictions for joints not in this dataset.
+            full_key_mask = torch.cat([per_key_mask, torch.zeros(self.max_action_dim - action_dim)])
+            action_mask *= full_key_mask.unsqueeze(0)
         else:
             assert not self.training, "Action is required in training mode"
             normalized_actions = None
             action_mask = None
 
         # Concatenate states
-        state_keys = self.modality_configs[embodiment_tag.value]["state"].modality_keys
-        normalized_states = torch.cat(
-            [torch.from_numpy(normalized_states[key]) for key in state_keys], dim=-1
-        )
+        state_config = self.modality_configs[embodiment_tag.value]["state"]
+        state_keys = state_config.modality_keys
+        ##NOTE(SJ): Handle missing state keys the same way as actions — insert zeros
+        ## using expected_dims for missing joint groups so the state vector layout
+        ## is consistent across datasets sharing the same embodiment tag.
+        state_parts = []
+        for key in state_keys:
+            if key in normalized_states:
+                state_parts.append(torch.from_numpy(normalized_states[key]))
+            else:
+                assert state_config.expected_dims is not None, (
+                    f"State key '{key}' not in data and expected_dims not set."
+                )
+                dim = state_config.expected_dims[key]
+                t = state_parts[0].shape[0] if state_parts else 1
+                state_parts.append(torch.zeros(t, dim))
+        normalized_states = torch.cat(state_parts, dim=-1)
         normalized_states = torch.cat(
             [
                 normalized_states,
@@ -401,11 +441,21 @@ class Gr00tN1d6Processor(BaseProcessor):
     ):
         temporal_stacked_images = {}
 
+        ##NOTE(SJ): Filter image_keys to only views present in the data.
+        ## This enables unified configs (e.g., stereo config with mono data):
+        ## the VLM handles variable image counts naturally since each image becomes
+        ## a separate <image> token in the conversation. Mono data sends 1 image,
+        ## stereo data sends 2 — no padding or dummy images needed.
+        available_image_keys = [view for view in image_keys if view in images]
+        assert len(available_image_keys) > 0, (
+            f"No matching image keys found. Config expects {image_keys}, "
+            f"but data only has {list(images.keys())}"
+        )
+
         if self.use_albumentations:
             # Use albumentations transforms
             replay = None
-            for view in image_keys:
-                assert view in images, f"{view} not in {images}"
+            for view in available_image_keys:
                 # Apply transforms with replay for consistency
                 transformed_images, replay = apply_with_replay(
                     image_transform, images[view], replay
@@ -413,8 +463,7 @@ class Gr00tN1d6Processor(BaseProcessor):
                 temporal_stacked_images[view] = torch.stack(transformed_images)  # (T, C, H, W)
         else:
             # Use torchvision transforms
-            for view in image_keys:
-                assert view in images, f"{view} not in {images}"
+            for view in available_image_keys:
                 temporal_stacked_images[view] = torch.stack(
                     [image_transform(img) for img in images[view]]
                 )  # (T, C, H, W)
@@ -427,7 +476,7 @@ class Gr00tN1d6Processor(BaseProcessor):
             assert v.shape[1] == 3, f"{v} is not a 3 channel tensor"
 
         stacked_images = (
-            torch.stack([temporal_stacked_images[view] for view in image_keys], dim=1)
+            torch.stack([temporal_stacked_images[view] for view in available_image_keys], dim=1)
             .flatten(0, 1)
             .numpy()
         )  # (T*V, C, H, W), Eagle processor expects numpy array
