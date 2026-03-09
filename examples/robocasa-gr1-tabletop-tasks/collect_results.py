@@ -52,6 +52,10 @@ VARIANT_MAP = {
     ("3e-5", "60000", "true", "false", "GR1", "false", "REL", "false", "1K_SR10"): (22, "Vanilla (1K, 10% Data)"),
     ("3e-5", "60000", "true", "false", "GR1", "false", "REL", "false", "1K_SR50"): (23, "Vanilla (1K, 50% Data)"),
     ("3e-5", "60000", "true", "false", "GR1", "false", "REL", "false", "1K_SR70"): (24, "Vanilla (1K, 70% Data)"),
+    ("3e-5", "60000", "true", "true", "GR1", "false", "REL", "false", "1K_SR5"): (25, "Random Diffusion (1K, 5% Data)"),
+    ("3e-5", "60000", "true", "true", "GR1", "false", "REL", "false", "1K_SR10"): (26, "Random Diffusion (1K, 10% Data)"),
+    ("1e-4", "60000", "true", "true", "GR1", "false", "REL", "false", "1K_SR5"): (27, "Random Diffusion + High LR (1K, 5% Data)"),
+    ("1e-4", "60000", "true", "true", "GR1", "false", "REL", "false", "1K_SR10"): (28, "Random Diffusion + High LR (1K, 10% Data)"),
 }
 
 # Training tasks (the 6 PnP tasks without "Posttrain" prefix)

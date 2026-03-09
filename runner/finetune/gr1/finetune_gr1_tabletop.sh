@@ -5,7 +5,7 @@
 #SBATCH --partition=h100,rlwrld
 #SBATCH --exclude=worker-node1001
 #SBATCH --gpus-per-node=8
-#SBATCH --array=0-24
+#SBATCH --array=0-28
 #SBATCH --nodes=1
 #SBATCH --time=47:00:00
 
@@ -296,10 +296,44 @@ elif [ $SLURM_ARRAY_ID -eq 24 ]; then ## Data scaling (1K dataset): 70% of episo
     RANDOM_DIFFUSION=false
     SUBSAMPLE_RATIO=0.7
     DATASET_TAG=1K_SR70
+elif [ $SLURM_ARRAY_ID -eq 25 ]; then ## Data scaling (1K dataset): 5% + random diffusion
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    SUBSAMPLE_RATIO=0.05
+    DATASET_TAG=1K_SR5
+elif [ $SLURM_ARRAY_ID -eq 26 ]; then ## Data scaling (1K dataset): 10% + random diffusion
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    SUBSAMPLE_RATIO=0.1
+    DATASET_TAG=1K_SR10
+elif [ $SLURM_ARRAY_ID -eq 27 ]; then ## Data scaling (1K dataset): 5% + random diffusion + high LR
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    LEARNING_RATE=1e-4
+    SUBSAMPLE_RATIO=0.05
+    DATASET_TAG=1K_SR5
+elif [ $SLURM_ARRAY_ID -eq 28 ]; then ## Data scaling (1K dataset): 10% + random diffusion + high LR
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    LEARNING_RATE=1e-4
+    SUBSAMPLE_RATIO=0.1
+    DATASET_TAG=1K_SR10
 fi
 
 # Set learning rate based on embodiment tag (unless already overridden per-variant)
-if [ "$SLURM_ARRAY_ID" -ne 5 ] && [ "$SLURM_ARRAY_ID" -ne 6 ] && [ "$SLURM_ARRAY_ID" -ne 7 ] && [ "$SLURM_ARRAY_ID" -ne 8 ] && [ "$SLURM_ARRAY_ID" -ne 9 ] && [ "$SLURM_ARRAY_ID" -ne 12 ] && [ "$SLURM_ARRAY_ID" -ne 13 ] && [ "$SLURM_ARRAY_ID" -ne 14 ] && [ "$SLURM_ARRAY_ID" -ne 16 ] && [ "$SLURM_ARRAY_ID" -ne 17 ]; then
+if [ "$SLURM_ARRAY_ID" -ne 5 ] && [ "$SLURM_ARRAY_ID" -ne 6 ] && [ "$SLURM_ARRAY_ID" -ne 7 ] && [ "$SLURM_ARRAY_ID" -ne 8 ] && [ "$SLURM_ARRAY_ID" -ne 9 ] && [ "$SLURM_ARRAY_ID" -ne 12 ] && [ "$SLURM_ARRAY_ID" -ne 13 ] && [ "$SLURM_ARRAY_ID" -ne 14 ] && [ "$SLURM_ARRAY_ID" -ne 16 ] && [ "$SLURM_ARRAY_ID" -ne 17 ] && [ "$SLURM_ARRAY_ID" -ne 27 ] && [ "$SLURM_ARRAY_ID" -ne 28 ]; then
     if [ "$EMBODIMENT_TAG" = "GR1" ]; then
         LEARNING_RATE=3e-5
     elif [ "$EMBODIMENT_TAG" = "NEW_EMBODIMENT" ]; then
