@@ -233,6 +233,9 @@ class GR1ArmsOnlyKeyConverter(RobotKeyConverter):
             "hand.left_hand": input_obs["robot0_left_gripper"],
             "body.right_arm": input_obs["robot0_right"],
             "body.left_arm": input_obs["robot0_left"],
+            ##NOTE(SJ): Provide neck and waist as zeros for unified GR1 config compatibility.
+            "body.neck": np.zeros(3, dtype=np.float64),
+            "body.waist": np.zeros(3, dtype=np.float64),
         }
         return output_obs
 
@@ -244,6 +247,8 @@ class GR1ArmsOnlyKeyConverter(RobotKeyConverter):
             "hand.right_hand": input_action["robot0_right_gripper"],
             "body.left_arm": input_action["robot0_left"],
             "body.right_arm": input_action["robot0_right"],
+            "body.neck": np.zeros(3, dtype=np.float64),
+            "body.waist": np.zeros(3, dtype=np.float64),
         }
         return output_action
 
@@ -255,14 +260,13 @@ class GR1ArmsOnlyKeyConverter(RobotKeyConverter):
             "robot0_right_gripper": input_action["action.right_hand"],
             "robot0_left": input_action["action.left_arm"],
             "robot0_right": input_action["action.right_arm"],
+            ##NOTE(SJ): neck and waist actions discarded — sim doesn't have these actuators
         }
         return output_action
 
     @classmethod
     def get_missing_keys_in_dumping_dataset(cls):
         return {
-            "body.waist": np.zeros(3, dtype=np.float64),
-            "body.neck": np.zeros(3, dtype=np.float64),
             "body.right_leg": np.zeros(6, dtype=np.float64),
             "body.left_leg": np.zeros(6, dtype=np.float64),
         }
@@ -293,6 +297,10 @@ class GR1ArmsAndWaistKeyConverter(RobotKeyConverter):
             "hand.left_hand": input_obs["robot0_left_gripper"],
             "body.right_arm": input_obs["robot0_right"],
             "body.left_arm": input_obs["robot0_left"],
+            ##NOTE(SJ): Provide neck as zeros so the unified GR1 config (which includes neck)
+            ## works at eval time. The sim doesn't control neck, but the model expects
+            ## the state vector to have a neck slot. Zeros here mean "neck is stationary".
+            "body.neck": np.zeros(3, dtype=np.float64),
             "body.waist": input_obs["robot0_torso"],
         }
         return output_obs
@@ -305,6 +313,7 @@ class GR1ArmsAndWaistKeyConverter(RobotKeyConverter):
             "hand.right_hand": input_action["robot0_right_gripper"],
             "body.left_arm": input_action["robot0_left"],
             "body.right_arm": input_action["robot0_right"],
+            "body.neck": np.zeros(3, dtype=np.float64),
             "body.waist": input_action["robot0_torso"],
         }
         return output_action
@@ -317,6 +326,8 @@ class GR1ArmsAndWaistKeyConverter(RobotKeyConverter):
             "robot0_right_gripper": input_action["action.right_hand"],
             "robot0_left": input_action["action.left_arm"],
             "robot0_right": input_action["action.right_arm"],
+            ##NOTE(SJ): Discard neck action output — sim doesn't have neck actuators.
+            ## The model predicts neck actions but they're unused.
             "robot0_torso": input_action["action.waist"],
         }
         return output_action
