@@ -81,6 +81,15 @@ EXPERIMENT_TO_WANDB_DISPLAY_NAME = {
         "GR00T-N1.6-3B_BS1536_LR3e-5_MAX60000_RDfalse_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR50",
     "GR00T-N1.6-3B_BS1536_LR3e-5_MAX60000_RDfalse_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR70":
         "GR00T-N1.6-3B_BS1536_LR3e-5_MAX60000_RDfalse_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR70",
+    # --- Data scaling + random diffusion runs (variants 25-28) ---
+    "GR00T-N1.6-3B_BS1536_LR3e-5_MAX60000_RDtrue_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR5":
+        "GR00T-N1.6-3B_BS1536_LR3e-5_MAX60000_RDtrue_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR5",
+    "GR00T-N1.6-3B_BS1536_LR3e-5_MAX60000_RDtrue_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR10":
+        "GR00T-N1.6-3B_BS1536_LR3e-5_MAX60000_RDtrue_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR10",
+    "GR00T-N1.6-3B_BS1536_LR1e-4_MAX60000_RDtrue_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR5":
+        "GR00T-N1.6-3B_BS1536_LR1e-4_MAX60000_RDtrue_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR5",
+    "GR00T-N1.6-3B_BS1536_LR1e-4_MAX60000_RDtrue_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR10":
+        "GR00T-N1.6-3B_BS1536_LR1e-4_MAX60000_RDtrue_TVtrue_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR10",
     # --- Pretrained runs (results under results/egodex_and_vitra_allex/) ---
     # TODO: uncomment when egodex eval results are complete
     # "egodex_and_vitra_allex/checkpoint-20000_BS1536_LR1e-4_MAX60000_RDfalse_TVtrue_ETGR1_OPfalse":

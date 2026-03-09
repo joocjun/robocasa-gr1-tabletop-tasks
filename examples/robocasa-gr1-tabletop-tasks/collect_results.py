@@ -594,6 +594,10 @@ def generate_report(summary_rows, per_task_summary_rows, path):
         (22, "Vanilla (1K, 10% Data)", "3e-5", "60K", "true", "false", "GR1", "false", "REL", "false", "1K_SR10"),
         (23, "Vanilla (1K, 50% Data)", "3e-5", "60K", "true", "false", "GR1", "false", "REL", "false", "1K_SR50"),
         (24, "Vanilla (1K, 70% Data)", "3e-5", "60K", "true", "false", "GR1", "false", "REL", "false", "1K_SR70"),
+        (25, "Random Diffusion (1K, 5% Data)", "3e-5", "60K", "true", "true", "GR1", "false", "REL", "false", "1K_SR5"),
+        (26, "Random Diffusion (1K, 10% Data)", "3e-5", "60K", "true", "true", "GR1", "false", "REL", "false", "1K_SR10"),
+        (27, "Random Diffusion + High LR (1K, 5% Data)", "1e-4", "60K", "true", "true", "GR1", "false", "REL", "false", "1K_SR5"),
+        (28, "Random Diffusion + High LR (1K, 10% Data)", "1e-4", "60K", "true", "true", "GR1", "false", "REL", "false", "1K_SR10"),
     ]
     for vid, name, lr, ms, tv, rd, et, op, ar, up, ds in variant_configs:
         lines.append(f"| {vid} | {name} | {lr} | {ms} | {tv} | {rd} | {et} | {op} | {ar} | {up} | {ds} |")
