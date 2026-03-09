@@ -69,6 +69,7 @@ if __name__ == "__main__":
     config.model.backbone_trainable_params_fp32 = True
     config.model.use_relative_action = True
     config.model.random_diffusion = ft_config.random_diffusion
+    config.model.use_percentiles = ft_config.use_percentiles
 
     config.training.start_from_checkpoint = ft_config.base_model_path
     config.training.optim = "adamw_torch"
@@ -93,5 +94,6 @@ if __name__ == "__main__":
     config.data.num_shards_per_epoch = ft_config.num_shards_per_epoch
     config.data.allow_padding = ft_config.allow_padding
     config.data.override_pretraining_statistics = ft_config.override_pretraining_statistics
+    config.data.subsample_ratio = ft_config.subsample_ratio
 
     run(config)
