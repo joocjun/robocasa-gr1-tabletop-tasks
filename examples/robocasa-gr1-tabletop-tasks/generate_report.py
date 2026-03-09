@@ -59,7 +59,9 @@ def _parse_checkpoint_step(results_dir):
 
 def _classify_task(task_name):
     """Classify task as 'training' or 'generalization'."""
-    if task_name.startswith("PnP") and not task_name.startswith("PnPNovel"):
+    # Task names may have a prefix like "gr1_unified/"
+    basename = task_name.split("/")[-1]
+    if basename.startswith("PnP") and not basename.startswith("PnPNovel"):
         return "training"
     return "generalization"
 

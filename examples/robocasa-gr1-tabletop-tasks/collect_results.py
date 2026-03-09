@@ -14,31 +14,44 @@ RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results"
 OUTPUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Directory name pattern:
-# GR00T-N1.6-3B_BS1536_LR{lr}_MAX60000_RD{rd}_TV{tv}_ET{et}_OP{op}_AR{ar}_checkpoint-{step}_{timestamp}_{seed}
-# Note: _AR{ar} is optional for backwards compatibility with older runs (defaults to REL)
+# GR00T-N1.6-3B_BS1536_LR{lr}_MAX{max_steps}_RD{rd}_TV{tv}_ET{et}_OP{op}_AR{ar}_UP{up}_checkpoint-{step}_{timestamp}_{seed}
+# Note: _AR{ar} and _UP{up} are optional for backwards compatibility with older runs
 DIR_PATTERN = re.compile(
-    r"GR00T-N1\.6-3B_BS1536_LR([^_]+)_MAX60000_RD(true|false)_TV(true|false)_ET(.+?)_OP(true|false)"
+    r"GR00T-N1\.6-3B_BS1536_LR([^_]+)_MAX(\d+)_RD(true|false)_TV(true|false)_ET(.+?)_OP(true|false)"
     r"(?:_AR(REL|ABS))?"
+    r"(?:_UP(true|false))?"
+    r"(?:_DS(\w+))?"
     r"_checkpoint-(\d+)_(.+)"
 )
 
-# Variant definitions: (lr, tv, rd, et, op, ar) -> (variant_id, variant_name)
+# Variant definitions: (lr, max_steps, tv, rd, et, op, ar, up) -> (variant_id, variant_name)
 VARIANT_MAP = {
-    ("3e-5", "true", "false", "GR1", "false", "REL"): (0, "Vanilla (Baseline)"),
-    ("3e-5", "false", "false", "GR1", "false", "REL"): (1, "No Visual Tuning"),
-    ("3e-5", "true", "true", "GR1", "false", "REL"): (2, "Random Diffusion"),
-    ("3e-5", "true", "false", "GR1", "true", "REL"): (3, "Override Pretrain Stats"),
-    ("1e-4", "true", "false", "NEW_EMBODIMENT", "false", "REL"): (4, "New Embodiment"),
-    ("1e-4", "true", "true", "GR1", "false", "REL"): (5, "Random Diffusion + High LR"),
-    ("3e-5", "true", "false", "NEW_EMBODIMENT", "false", "REL"): (6, "New Embodiment + Low LR"),
-    ("1e-4", "true", "false", "GR1", "false", "REL"): (7, "Vanilla + High LR"),
-    ("3e-5", "true", "true", "NEW_EMBODIMENT", "false", "REL"): (8, "New Embodiment + Random Diffusion"),
-    ("1e-4", "true", "true", "NEW_EMBODIMENT", "false", "REL"): (9, "New Embodiment + Random Diffusion + High LR"),
-    ("3e-5", "true", "false", "GR1", "false", "ABS"): (10, "Vanilla + Absolute Action"),
-    ("1e-4", "true", "false", "NEW_EMBODIMENT", "false", "ABS"): (11, "New Embodiment + Absolute Action"),
-    ("3e-5", "true", "false", "NEW_EMBODIMENT", "false", "ABS"): (12, "New Embodiment + Absolute + Low LR"),
-    ("1e-4", "true", "true", "GR1", "false", "ABS"): (13, "Random Diffusion + Absolute + High LR"),
-    ("1e-4", "true", "true", "NEW_EMBODIMENT", "false", "ABS"): (14, "New Embodiment + Random Diffusion + Absolute + High LR"),
+    # (lr, max_steps, tv, rd, et, op, ar, up, ds) -> (variant_id, variant_name)
+    ("3e-5", "60000", "true", "false", "GR1", "false", "REL", "false", ""): (0, "Vanilla (Baseline)"),
+    ("3e-5", "60000", "false", "false", "GR1", "false", "REL", "false", ""): (1, "No Visual Tuning"),
+    ("3e-5", "60000", "true", "true", "GR1", "false", "REL", "false", ""): (2, "Random Diffusion"),
+    ("3e-5", "60000", "true", "false", "GR1", "true", "REL", "false", ""): (3, "Override Pretrain Stats"),
+    ("1e-4", "60000", "true", "false", "NEW_EMBODIMENT", "false", "REL", "false", ""): (4, "New Embodiment"),
+    ("1e-4", "60000", "true", "true", "GR1", "false", "REL", "false", ""): (5, "Random Diffusion + High LR"),
+    ("3e-5", "60000", "true", "false", "NEW_EMBODIMENT", "false", "REL", "false", ""): (6, "New Embodiment + Low LR"),
+    ("1e-4", "60000", "true", "false", "GR1", "false", "REL", "false", ""): (7, "Vanilla + High LR"),
+    ("3e-5", "60000", "true", "true", "NEW_EMBODIMENT", "false", "REL", "false", ""): (8, "New Embodiment + Random Diffusion"),
+    ("1e-4", "60000", "true", "true", "NEW_EMBODIMENT", "false", "REL", "false", ""): (9, "New Embodiment + Random Diffusion + High LR"),
+    ("3e-5", "60000", "true", "false", "GR1", "false", "ABS", "false", ""): (10, "Vanilla + Absolute Action"),
+    ("1e-4", "60000", "true", "false", "NEW_EMBODIMENT", "false", "ABS", "false", ""): (11, "New Embodiment + Absolute Action"),
+    ("3e-5", "60000", "true", "false", "NEW_EMBODIMENT", "false", "ABS", "false", ""): (12, "New Embodiment + Absolute + Low LR"),
+    ("1e-4", "60000", "true", "true", "GR1", "false", "ABS", "false", ""): (13, "Random Diffusion + Absolute + High LR"),
+    ("1e-4", "60000", "true", "true", "NEW_EMBODIMENT", "false", "ABS", "false", ""): (14, "New Embodiment + Random Diffusion + Absolute + High LR"),
+    ("1e-4", "120000", "true", "false", "NEW_EMBODIMENT", "false", "REL", "false", ""): (15, "New Embodiment (120K)"),
+    ("1e-4", "120000", "true", "true", "GR1", "false", "REL", "false", ""): (16, "Random Diffusion + High LR (120K)"),
+    ("1e-4", "120000", "true", "true", "NEW_EMBODIMENT", "false", "ABS", "false", ""): (17, "New Embodiment + RD + ABS + High LR (120K)"),
+    ("3e-5", "60000", "true", "false", "GR1", "true", "REL", "true", ""): (18, "Q99 Normalization"),
+    ("3e-5", "60000", "true", "false", "GR1", "true", "ABS", "true", ""): (19, "Q99 Normalization + Absolute Action"),
+    ("3e-5", "60000", "true", "false", "GR1", "false", "REL", "false", "1K"): (20, "Vanilla (1K Dataset)"),
+    ("3e-5", "60000", "false", "false", "GR1", "false", "REL", "false", "1K"): (21, "No Visual Tuning (1K Dataset)"),
+    ("3e-5", "60000", "true", "false", "GR1", "false", "REL", "false", "1K_SR10"): (22, "Vanilla (1K, 10% Data)"),
+    ("3e-5", "60000", "true", "false", "GR1", "false", "REL", "false", "1K_SR50"): (23, "Vanilla (1K, 50% Data)"),
+    ("3e-5", "60000", "true", "false", "GR1", "false", "REL", "false", "1K_SR70"): (24, "Vanilla (1K, 70% Data)"),
 }
 
 # Training tasks (the 6 PnP tasks without "Posttrain" prefix)
@@ -57,14 +70,17 @@ def parse_directory_name(dirname):
     m = DIR_PATTERN.match(dirname)
     if not m:
         return None
-    lr, rd, tv, et, op, ar, checkpoint, suffix = m.groups()
+    lr, max_steps, rd, tv, et, op, ar, up, ds, checkpoint, suffix = m.groups()
     return {
         "learning_rate": lr,
+        "max_steps": max_steps,
         "tune_visual": tv,
         "random_diffusion": rd,
         "embodiment_tag": et,
         "override_pretrain_stats": op,
         "action_rep": ar or "REL",  # default to REL for older runs without _AR suffix
+        "use_percentiles": up or "false",  # default to false for older runs without _UP suffix
+        "dataset_tag": ds or "",  # default to empty for older runs without _DS suffix
         "checkpoint_step": int(checkpoint),
         "suffix": suffix,  # timestamp_seed, used for sorting to assign run_id
     }
@@ -109,11 +125,14 @@ def collect_all():
             continue
         config_key = (
             parsed["learning_rate"],
+            parsed["max_steps"],
             parsed["tune_visual"],
             parsed["random_diffusion"],
             parsed["embodiment_tag"],
             parsed["override_pretrain_stats"],
             parsed["action_rep"],
+            parsed["use_percentiles"],
+            parsed["dataset_tag"],
         )
         group_key = (config_key, parsed["checkpoint_step"])
         groups.setdefault(group_key, []).append((parsed["suffix"], dirname, parsed))
@@ -137,11 +156,14 @@ def collect_all():
                     "variant_name": variant_name,
                     "variant_id": variant_id,
                     "learning_rate": parsed["learning_rate"],
+                    "max_steps": parsed["max_steps"],
                     "tune_visual": parsed["tune_visual"],
                     "random_diffusion": parsed["random_diffusion"],
                     "embodiment_tag": parsed["embodiment_tag"],
                     "override_pretrain_stats": parsed["override_pretrain_stats"],
                     "action_rep": parsed["action_rep"],
+                    "use_percentiles": parsed["use_percentiles"],
+                    "dataset_tag": parsed["dataset_tag"],
                     "checkpoint_step": checkpoint,
                     "run_id": run_id,
                     **task,
@@ -153,10 +175,10 @@ def collect_all():
 def write_per_task_csv(rows, path):
     """Write results_per_task.csv."""
     fieldnames = [
-        "variant_name", "variant_id", "learning_rate", "tune_visual",
+        "variant_name", "variant_id", "learning_rate", "max_steps", "tune_visual",
         "random_diffusion", "embodiment_tag", "override_pretrain_stats", "action_rep",
-        "checkpoint_step", "run_id", "task_name", "task_category",
-        "success_rate", "num_episodes", "num_successes",
+        "use_percentiles", "dataset_tag", "checkpoint_step", "run_id", "task_name",
+        "task_category", "success_rate", "num_episodes", "num_successes",
     ]
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -209,11 +231,14 @@ def compute_summary(rows):
             "variant_name": sample["variant_name"],
             "variant_id": vid,
             "learning_rate": sample["learning_rate"],
+            "max_steps": sample["max_steps"],
             "tune_visual": sample["tune_visual"],
             "random_diffusion": sample["random_diffusion"],
             "embodiment_tag": sample["embodiment_tag"],
             "override_pretrain_stats": sample["override_pretrain_stats"],
             "action_rep": sample["action_rep"],
+            "use_percentiles": sample["use_percentiles"],
+            "dataset_tag": sample["dataset_tag"],
             "checkpoint_step": ckpt,
             "mean_success_rate_all": round(m_all, 6),
             "std_success_rate_all": round(s_all, 6),
@@ -229,9 +254,9 @@ def compute_summary(rows):
 def write_summary_csv(summary_rows, path):
     """Write results_summary.csv."""
     fieldnames = [
-        "variant_name", "variant_id", "learning_rate", "tune_visual",
+        "variant_name", "variant_id", "learning_rate", "max_steps", "tune_visual",
         "random_diffusion", "embodiment_tag", "override_pretrain_stats", "action_rep",
-        "checkpoint_step",
+        "use_percentiles", "dataset_tag", "checkpoint_step",
         "mean_success_rate_all", "std_success_rate_all",
         "mean_success_rate_training", "std_success_rate_training",
         "mean_success_rate_generalization", "std_success_rate_generalization",
@@ -260,11 +285,14 @@ def compute_per_task_summary(rows):
             "variant_name": sample["variant_name"],
             "variant_id": vid,
             "learning_rate": sample["learning_rate"],
+            "max_steps": sample["max_steps"],
             "tune_visual": sample["tune_visual"],
             "random_diffusion": sample["random_diffusion"],
             "embodiment_tag": sample["embodiment_tag"],
             "override_pretrain_stats": sample["override_pretrain_stats"],
             "action_rep": sample["action_rep"],
+            "use_percentiles": sample["use_percentiles"],
+            "dataset_tag": sample["dataset_tag"],
             "checkpoint_step": ckpt,
             "task_name": task_name,
             "task_category": sample["task_category"],
@@ -278,9 +306,9 @@ def compute_per_task_summary(rows):
 def write_per_task_summary_csv(summary_rows, path):
     """Write results_per_task_summary.csv."""
     fieldnames = [
-        "variant_name", "variant_id", "learning_rate", "tune_visual",
+        "variant_name", "variant_id", "learning_rate", "max_steps", "tune_visual",
         "random_diffusion", "embodiment_tag", "override_pretrain_stats", "action_rep",
-        "checkpoint_step", "task_name", "task_category",
+        "use_percentiles", "dataset_tag", "checkpoint_step", "task_name", "task_category",
         "mean_success_rate", "std_success_rate",
     ]
     with open(path, "w", newline="") as f:
@@ -305,6 +333,11 @@ PLOT_COLORS = [
     "#FF97FF",  # magenta
     "#8C564B",  # brown
     "#17BECF",  # sky blue
+    "#D62728",  # dark red
+    "#2CA02C",  # dark green
+    "#9467BD",  # muted purple
+    "#E377C2",  # rose
+    "#7F7F7F",  # gray
 ]
 
 PLOT_LAYOUT = dict(
@@ -529,31 +562,42 @@ def generate_report(summary_rows, per_task_summary_rows, path):
     lines.append("and 5 repeat runs per checkpoint (200 episodes each).\n")
 
     lines.append("\n### Ablation Variants\n")
-    lines.append("| ID | Variant | LR | Tune Visual | Random Diffusion | Embodiment | Override Stats | Action Rep |")
-    lines.append("|:--:|---------|:--:|:-----------:|:----------------:|:----------:|:--------------:|:----------:|")
+    lines.append("| ID | Variant | LR | Max Steps | Tune Visual | Random Diffusion | Embodiment | Override Stats | Action Rep | Q99 Norm | Dataset |")
+    lines.append("|:--:|---------|:--:|:---------:|:-----------:|:----------------:|:----------:|:--------------:|:----------:|:--------:|:-------:|")
     variant_configs = [
-        (0, "Vanilla (Baseline)", "3e-5", "true", "false", "GR1", "false", "REL"),
-        (1, "No Visual Tuning", "3e-5", "false", "false", "GR1", "false", "REL"),
-        (2, "Random Diffusion", "3e-5", "true", "true", "GR1", "false", "REL"),
-        (3, "Override Pretrain Stats", "3e-5", "true", "false", "GR1", "true", "REL"),
-        (4, "New Embodiment", "1e-4", "true", "false", "NEW_EMBODIMENT", "false", "REL"),
-        (5, "Random Diffusion + High LR", "1e-4", "true", "true", "GR1", "false", "REL"),
-        (6, "New Embodiment + Low LR", "3e-5", "true", "false", "NEW_EMBODIMENT", "false", "REL"),
-        (7, "Vanilla + High LR", "1e-4", "true", "false", "GR1", "false", "REL"),
-        (8, "New Embodiment + Random Diffusion", "3e-5", "true", "true", "NEW_EMBODIMENT", "false", "REL"),
-        (9, "New Embodiment + Random Diffusion + High LR", "1e-4", "true", "true", "NEW_EMBODIMENT", "false", "REL"),
-        (10, "Vanilla + Absolute Action", "3e-5", "true", "false", "GR1", "false", "ABS"),
-        (11, "New Embodiment + Absolute Action", "1e-4", "true", "false", "NEW_EMBODIMENT", "false", "ABS"),
-        (12, "New Embodiment + Absolute + Low LR", "3e-5", "true", "false", "NEW_EMBODIMENT", "false", "ABS"),
-        (13, "Random Diffusion + Absolute + High LR", "1e-4", "true", "true", "GR1", "false", "ABS"),
-        (14, "New Embodiment + Random Diffusion + Absolute + High LR", "1e-4", "true", "true", "NEW_EMBODIMENT", "false", "ABS"),
+        (0, "Vanilla (Baseline)", "3e-5", "60K", "true", "false", "GR1", "false", "REL", "false", "2.4K"),
+        (1, "No Visual Tuning", "3e-5", "60K", "false", "false", "GR1", "false", "REL", "false", "2.4K"),
+        (2, "Random Diffusion", "3e-5", "60K", "true", "true", "GR1", "false", "REL", "false", "2.4K"),
+        (3, "Override Pretrain Stats", "3e-5", "60K", "true", "false", "GR1", "true", "REL", "false", "2.4K"),
+        (4, "New Embodiment", "1e-4", "60K", "true", "false", "NEW_EMBODIMENT", "false", "REL", "false", "2.4K"),
+        (5, "Random Diffusion + High LR", "1e-4", "60K", "true", "true", "GR1", "false", "REL", "false", "2.4K"),
+        (6, "New Embodiment + Low LR", "3e-5", "60K", "true", "false", "NEW_EMBODIMENT", "false", "REL", "false", "2.4K"),
+        (7, "Vanilla + High LR", "1e-4", "60K", "true", "false", "GR1", "false", "REL", "false", "2.4K"),
+        (8, "New Embodiment + Random Diffusion", "3e-5", "60K", "true", "true", "NEW_EMBODIMENT", "false", "REL", "false", "2.4K"),
+        (9, "New Embodiment + Random Diffusion + High LR", "1e-4", "60K", "true", "true", "NEW_EMBODIMENT", "false", "REL", "false", "2.4K"),
+        (10, "Vanilla + Absolute Action", "3e-5", "60K", "true", "false", "GR1", "false", "ABS", "false", "2.4K"),
+        (11, "New Embodiment + Absolute Action", "1e-4", "60K", "true", "false", "NEW_EMBODIMENT", "false", "ABS", "false", "2.4K"),
+        (12, "New Embodiment + Absolute + Low LR", "3e-5", "60K", "true", "false", "NEW_EMBODIMENT", "false", "ABS", "false", "2.4K"),
+        (13, "Random Diffusion + Absolute + High LR", "1e-4", "60K", "true", "true", "GR1", "false", "ABS", "false", "2.4K"),
+        (14, "New Embodiment + Random Diffusion + Absolute + High LR", "1e-4", "60K", "true", "true", "NEW_EMBODIMENT", "false", "ABS", "false", "2.4K"),
+        (15, "New Embodiment (120K)", "1e-4", "120K", "true", "false", "NEW_EMBODIMENT", "false", "REL", "false", "2.4K"),
+        (16, "Random Diffusion + High LR (120K)", "1e-4", "120K", "true", "true", "GR1", "false", "REL", "false", "2.4K"),
+        (17, "New Embodiment + RD + ABS + High LR (120K)", "1e-4", "120K", "true", "true", "NEW_EMBODIMENT", "false", "ABS", "false", "2.4K"),
+        (18, "Q99 Normalization", "3e-5", "60K", "true", "false", "GR1", "true", "REL", "true", "2.4K"),
+        (19, "Q99 Normalization + Absolute Action", "3e-5", "60K", "true", "false", "GR1", "true", "ABS", "true", "2.4K"),
+        (20, "Vanilla (1K Dataset)", "3e-5", "60K", "true", "false", "GR1", "false", "REL", "false", "1K"),
+        (21, "No Visual Tuning (1K Dataset)", "3e-5", "60K", "false", "false", "GR1", "false", "REL", "false", "1K"),
+        (22, "Vanilla (1K, 10% Data)", "3e-5", "60K", "true", "false", "GR1", "false", "REL", "false", "1K_SR10"),
+        (23, "Vanilla (1K, 50% Data)", "3e-5", "60K", "true", "false", "GR1", "false", "REL", "false", "1K_SR50"),
+        (24, "Vanilla (1K, 70% Data)", "3e-5", "60K", "true", "false", "GR1", "false", "REL", "false", "1K_SR70"),
     ]
-    for vid, name, lr, tv, rd, et, op, ar in variant_configs:
-        lines.append(f"| {vid} | {name} | {lr} | {tv} | {rd} | {et} | {op} | {ar} |")
+    for vid, name, lr, ms, tv, rd, et, op, ar, up, ds in variant_configs:
+        lines.append(f"| {vid} | {name} | {lr} | {ms} | {tv} | {rd} | {et} | {op} | {ar} | {up} | {ds} |")
 
     # Find which variants have data
+    all_variant_ids = sorted(set(vid for vid, *_ in variant_configs))
     found_variants = sorted(set(r["variant_id"] for r in summary_rows))
-    missing_variants = [v for v in range(15) if v not in found_variants]
+    missing_variants = [v for v in all_variant_ids if v not in found_variants]
 
     if missing_variants:
         lines.append(f"\n> **Note:** Variant(s) {', '.join(str(v) for v in missing_variants)} "
@@ -678,6 +722,94 @@ def generate_report(summary_rows, per_task_summary_rows, path):
     lines.append("|------|:----------------:|")
     for task, rate in sorted_tasks[-5:]:
         lines.append(f"| {task} | {rate:.4f} |")
+
+    # Pairwise dominance analysis
+    lines.append("\n## Pairwise Dominance Analysis\n")
+    lines.append("For each pair of variants (at their best checkpoint), we count how many tasks each wins on.\n")
+
+    # Build per-task lookup at best checkpoint
+    pw_scores = {}  # vid -> {task: score}
+    for vid in found_variants:
+        pw_scores[vid] = {}
+        for task in all_tasks_training + all_tasks_gen:
+            key = (vid, best_ckpts[vid], task)
+            if key in task_lookup:
+                pw_scores[vid][task] = task_lookup[key]["mean_success_rate"]
+
+    # Common tasks across all variants
+    common_tasks = None
+    for vid in found_variants:
+        ts = set(pw_scores[vid].keys())
+        common_tasks = ts if common_tasks is None else common_tasks & ts
+    common_tasks = sorted(common_tasks) if common_tasks else []
+
+    if len(common_tasks) >= 10:
+        # Compute win rates
+        pw_win_rates = {}
+        for va in found_variants:
+            total_wins = 0
+            total_comp = 0
+            for vb in found_variants:
+                if va == vb:
+                    continue
+                wins = sum(1 for t in common_tasks if pw_scores[va][t] > pw_scores[vb][t])
+                total_wins += wins
+                total_comp += len(common_tasks)
+            pw_win_rates[va] = total_wins / total_comp if total_comp > 0 else 0
+
+        # Ranking table
+        lines.append("### Variant Ranking by Per-Task Win Rate\n")
+        lines.append(f"Compared across {len(common_tasks)} common tasks at each variant's best checkpoint.\n")
+        lines.append("| Rank | Variant | Win Rate | Best Ckpt |")
+        lines.append("|:----:|---------|:--------:|:---------:|")
+        for rank, (vid, wr) in enumerate(sorted(pw_win_rates.items(), key=lambda x: -x[1]), 1):
+            lines.append(f"| {rank} | {variant_names[vid]} | {wr*100:.1f}% | {best_ckpts[vid]} |")
+
+        # Top-5 head-to-head
+        top5_vids = [v for v, _ in sorted(pw_win_rates.items(), key=lambda x: -x[1])[:5]]
+        lines.append("\n### Top 5 Head-to-Head\n")
+        lines.append("| Matchup | W-L-T | Winner's tasks | Loser's tasks |")
+        lines.append("|---------|:-----:|----------------|---------------|")
+        for i, va in enumerate(top5_vids):
+            for vb in top5_vids[i+1:]:
+                wins_a = sum(1 for t in common_tasks if pw_scores[va][t] > pw_scores[vb][t])
+                wins_b = sum(1 for t in common_tasks if pw_scores[vb][t] > pw_scores[va][t])
+                ties = len(common_tasks) - wins_a - wins_b
+                a_short = [t.replace("PosttrainPnPNovel", "").replace("SplitA", "") for t in common_tasks if pw_scores[va][t] > pw_scores[vb][t]]
+                b_short = [t.replace("PosttrainPnPNovel", "").replace("SplitA", "") for t in common_tasks if pw_scores[vb][t] > pw_scores[va][t]]
+                lines.append(
+                    f"| {variant_names[va]} vs {variant_names[vb]} | "
+                    f"{wins_a}-{wins_b}-{ties} | "
+                    f"{', '.join(a_short[:5])}{'...' if len(a_short) > 5 else ''} | "
+                    f"{', '.join(b_short[:5])}{'...' if len(b_short) > 5 else ''} |"
+                )
+
+        # 100% dominance pairs
+        dom_pairs = []
+        for va in found_variants:
+            for vb in found_variants:
+                if va >= vb:
+                    continue
+                wins_a = sum(1 for t in common_tasks if pw_scores[va][t] > pw_scores[vb][t])
+                wins_b = sum(1 for t in common_tasks if pw_scores[vb][t] > pw_scores[va][t])
+                if wins_a == len(common_tasks):
+                    dom_pairs.append((va, vb))
+                elif wins_b == len(common_tasks):
+                    dom_pairs.append((vb, va))
+
+        lines.append(f"\n### 100% Dominance Pairs ({len(common_tasks)}/{len(common_tasks)} tasks)\n")
+        if dom_pairs:
+            for winner, loser in dom_pairs:
+                lines.append(f"- **{variant_names[winner]}** dominates **{variant_names[loser]}**")
+        else:
+            lines.append("No variant beats another on all tasks.")
+
+        lines.append("\n### Key Observations\n")
+        lines.append("- The top variants (Q99 Normalization, Override Pretrain Stats, 1K Dataset) all trade wins at the task level — none uniformly dominates another.")
+        lines.append("- 100% dominance only occurs between strong variants and clearly broken configs (Random Diffusion, New Embodiment, New Embodiment + Low LR).")
+        lines.append("- The common thread among the top performers is `override_pretrain_stats=true` or balanced dataset coverage.")
+    else:
+        lines.append("*Insufficient common tasks across variants for pairwise analysis.*\n")
 
     # Key findings
     lines.append("\n## Key Findings\n")
