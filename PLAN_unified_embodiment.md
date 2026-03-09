@@ -176,6 +176,125 @@ including all 6 upper-body groups, **no zero-padding of missing joints is needed
 
 ---
 
+## Why Neck Zero-Padding Is Needed (Eval Pipeline)
+
+When using the **unified GR1 config** (all 6 upper-body joint groups including neck),
+the eval pipeline in the robocasa tabletop sim must handle the fact that the sim
+has **no neck actuators**. Here's the full data flow:
+
+### The Problem
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                     UNIFIED GR1 CONFIG (6 groups)                      │
+│  Action dims: [left_arm(7), right_arm(7), left_hand(6), right_hand(6), │
+│                neck(3), waist(3)] = 32 dims total                      │
+│  State dims:  same layout, 32 dims                                     │
+└─────────────────────────────────────────────────────────────────────────┘
+
+                              ▼ Model trained with 32-dim vectors
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│                        ROBOCASA TABLETOP SIM                               │
+│                                                                            │
+│  ArmsAndWaist env provides:                                                │
+│    Obs:    left_arm(7), right_arm(7), left_hand(6), right_hand(6), waist(3)│
+│    Action: left_arm(7), right_arm(7), left_hand(6), right_hand(6), waist(3)│
+│                                                                            │
+│  ❌ NO NECK — sim doesn't have neck joints or actuators                    │
+│                                                                            │
+│  Without fix:                                                              │
+│    KeyError: 'body.neck' not in observation dict → CRASH                   │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+### The Solution: Zero-Padding in Key Converters
+
+The `GR1ArmsAndWaistKeyConverter` (and `GR1ArmsOnlyKeyConverter`) now insert
+zeros for missing joints, so the model always sees a consistent 32-dim vector:
+
+```
+  SIM OUTPUT (29 dims)              KEY CONVERTER               MODEL INPUT (32 dims)
+  ┌──────────────────┐                                         ┌──────────────────┐
+  │ left_arm    [7]  │ ──────────────────────────────────────▶ │ left_arm    [7]  │
+  │ right_arm   [7]  │ ──────────────────────────────────────▶ │ right_arm   [7]  │
+  │ left_hand   [6]  │ ──────────────────────────────────────▶ │ left_hand   [6]  │
+  │ right_hand  [6]  │ ──────────────────────────────────────▶ │ right_hand  [6]  │
+  │                  │         zeros(3) inserted ──────────▶  │ neck        [3]  │ ← zeros
+  │ waist       [3]  │ ──────────────────────────────────────▶ │ waist       [3]  │
+  └──────────────────┘                                         └──────────────────┘
+
+  MODEL OUTPUT (32 dims)             KEY CONVERTER              SIM INPUT (29 dims)
+  ┌──────────────────┐                                         ┌──────────────────┐
+  │ left_arm    [7]  │ ──────────────────────────────────────▶ │ left_arm    [7]  │
+  │ right_arm   [7]  │ ──────────────────────────────────────▶ │ right_arm   [7]  │
+  │ left_hand   [6]  │ ──────────────────────────────────────▶ │ left_hand   [6]  │
+  │ right_hand  [6]  │ ──────────────────────────────────────▶ │ right_hand  [6]  │
+  │ neck        [3]  │ ── DISCARDED (sim has no neck) ──── ✗  │                  │
+  │ waist       [3]  │ ──────────────────────────────────────▶ │ waist       [3]  │
+  └──────────────────┘                                         └──────────────────┘
+```
+
+### Why This Is Safe
+
+1. **State input:** Neck zeros mean "neck is stationary" — the model sees a valid
+   state vector with the neck not moving, which is physically correct for the sim.
+
+2. **Action output:** The model predicts neck actions, but they're discarded by
+   `unmap_action` — the sim simply ignores them. The neck predictions don't affect
+   sim behavior.
+
+3. **Training:** During training, `action_mask` zeros out the loss for neck dims
+   when training on datasets that don't have neck data (via `per_key_mask`).
+   The model learns neck behavior only from datasets that actually have neck data
+   (egodex/vitra human retargeting).
+
+### Full Training → Eval Flow
+
+```
+  TRAINING TIME                                                EVAL TIME
+  ════════════                                                 ═════════
+
+  ┌─────────────────────┐   ┌─────────────────────┐          ┌──────────────────┐
+  │ Egodex/Vitra GR1    │   │ GR1 Tabletop (sim)  │          │ Robocasa Sim     │
+  │ (human retargeting) │   │ (teleoperation)     │          │ (evaluation)     │
+  │                     │   │                     │          │                  │
+  │ Has ALL 6 groups    │   │ Has ALL 6 groups    │          │ Missing: neck    │
+  │ including neck      │   │ including neck      │          │                  │
+  └────────┬────────────┘   └────────┬────────────┘          └────────┬─────────┘
+           │                         │                                │
+           ▼                         ▼                                ▼
+  ┌─────────────────────────────────────────┐          ┌──────────────────────────┐
+  │        Unified GR1 Config               │          │ GR1ArmsAndWaistKey       │
+  │  Embodiment tag: GR1 (slot 20)          │          │ Converter                │
+  │  All data → same projector weights      │          │                          │
+  │                                         │          │ map_obs:  +neck zeros    │
+  │  action_mask:                           │          │ map_action: +neck zeros  │
+  │    egodex data → all 1s (real neck)     │          │ unmap_action: -neck      │
+  │    tabletop  → all 1s (has neck too)    │          └──────────────────────────┘
+  │                                         │                     │
+  │  CategorySpecificMLP[slot 20]:          │                     ▼
+  │    Shared weights across ALL GR1 data   │          ┌──────────────────────────┐
+  │    = cross-dataset transfer ✓           │          │ Model predicts 32 dims   │
+  └─────────────────────────────────────────┘          │ Neck dims discarded      │
+                                                       │ Other 29 dims → sim      │
+                                                       └──────────────────────────┘
+```
+
+### Files Changed (Robocasa Submodule)
+
+`external_dependencies/robocasa-gr1-tabletop-tasks/robocasa/models/robots/__init__.py`:
+
+- **`GR1ArmsAndWaistKeyConverter`**: Added `"body.neck": np.zeros(3)` to `map_obs`
+  and `map_action`. In `unmap_action`, neck is simply not mapped back (discarded).
+
+- **`GR1ArmsOnlyKeyConverter`**: Added both `"body.neck": np.zeros(3)` and
+  `"body.waist": np.zeros(3)` to `map_obs` and `map_action` (ArmsOnly has neither).
+  Removed neck and waist from `get_missing_keys_in_dumping_dataset` since they're
+  now provided directly in the key converter.
+
+---
+
 ## Open Questions
 
 1. **ALLEX joint ordering:** ALLEX configs list `right_arm` before `left_arm`, while GR1 lists `left_arm` first. Within each robot's unified config this is fine (consistent ordering), but worth noting.
