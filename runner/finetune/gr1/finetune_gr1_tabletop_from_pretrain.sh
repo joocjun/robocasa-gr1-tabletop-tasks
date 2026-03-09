@@ -132,6 +132,7 @@ export OMP_NUM_THREADS=8
 # Parse command line arguments
 PRETRAIN_MODEL_PATH=""
 AUTO_EVAL=true
+EXTRA_TAG=""
 while [[ $# -gt 0 ]]; do
   case $1 in
     --pretrain-model-path)
@@ -153,6 +154,10 @@ while [[ $# -gt 0 ]]; do
     --no-auto-eval)
       AUTO_EVAL=false
       shift
+      ;;
+    --tag)
+      EXTRA_TAG="_$2"
+      shift; shift
       ;;
     *)
       echo "Unknown argument: $1"
@@ -233,46 +238,48 @@ OVERRIDE_PRETRAINING_STATISTICS_FLAG=""
 
 SLURM_ARRAY_ID=${SLURM_ARRAY_TASK_ID}
 
-# 6 ablation variants (no random diffusion)
-# Idx 0 (orig 0): GR1, tune_visual=yes, override_stats=no,  LR=3e-5
-# Idx 1 (orig 1): GR1, tune_visual=no,  override_stats=no,  LR=3e-5
-# Idx 2 (orig 3): GR1, tune_visual=yes, override_stats=yes, LR=3e-5
-# Idx 3 (orig 4): NEW_EMBODIMENT, tune_visual=yes, override_stats=no, LR=1e-4
-# Idx 4 (orig 6): NEW_EMBODIMENT, tune_visual=yes, override_stats=no, LR=3e-5
-# Idx 5 (orig 7): GR1, tune_visual=yes, override_stats=no,  LR=1e-4
+##NOTE(SJ): All variants now use GR1 embodiment tag via unified_gr1_config.py.
+## Previously idx 3,4 used NEW_EMBODIMENT — changed to GR1 since all GR1 data
+## should share the same embodiment slot for cross-dataset transfer.
+# Idx 0: GR1, tune_visual=yes, override_stats=no,  LR=3e-5
+# Idx 1: GR1, tune_visual=no,  override_stats=no,  LR=3e-5
+# Idx 2: GR1, tune_visual=yes, override_stats=yes, LR=3e-5
+# Idx 3: GR1, tune_visual=yes, override_stats=no,  LR=1e-4
+# Idx 4: GR1, tune_visual=yes, override_stats=no,  LR=3e-5
+# Idx 5: GR1, tune_visual=yes, override_stats=no,  LR=1e-4
 
 if [ $SLURM_ARRAY_ID -eq 0 ]; then
-    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    MODALITY_CONFIG=${BASE_PATH}/configs/unified_gr1_config.py
     EMBODIMENT_TAG="GR1"
     TUNE_VISUAL=true
     OVERRIDE_PRETRAINING_STATISTICS=false
     LEARNING_RATE=3e-5
 elif [ $SLURM_ARRAY_ID -eq 1 ]; then
-    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    MODALITY_CONFIG=${BASE_PATH}/configs/unified_gr1_config.py
     EMBODIMENT_TAG="GR1"
     TUNE_VISUAL=false
     OVERRIDE_PRETRAINING_STATISTICS=false
     LEARNING_RATE=3e-5
 elif [ $SLURM_ARRAY_ID -eq 2 ]; then
-    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    MODALITY_CONFIG=${BASE_PATH}/configs/unified_gr1_config.py
     EMBODIMENT_TAG="GR1"
     TUNE_VISUAL=true
     OVERRIDE_PRETRAINING_STATISTICS=true
     LEARNING_RATE=3e-5
 elif [ $SLURM_ARRAY_ID -eq 3 ]; then
-    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
-    EMBODIMENT_TAG="NEW_EMBODIMENT"
+    MODALITY_CONFIG=${BASE_PATH}/configs/unified_gr1_config.py
+    EMBODIMENT_TAG="GR1"
     TUNE_VISUAL=true
     OVERRIDE_PRETRAINING_STATISTICS=false
     LEARNING_RATE=1e-4
 elif [ $SLURM_ARRAY_ID -eq 4 ]; then
-    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
-    EMBODIMENT_TAG="NEW_EMBODIMENT"
+    MODALITY_CONFIG=${BASE_PATH}/configs/unified_gr1_config.py
+    EMBODIMENT_TAG="GR1"
     TUNE_VISUAL=true
     OVERRIDE_PRETRAINING_STATISTICS=false
     LEARNING_RATE=3e-5
 elif [ $SLURM_ARRAY_ID -eq 5 ]; then
-    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    MODALITY_CONFIG=${BASE_PATH}/configs/unified_gr1_config.py
     EMBODIMENT_TAG="GR1"
     TUNE_VISUAL=true
     OVERRIDE_PRETRAINING_STATISTICS=false
@@ -296,7 +303,7 @@ PRETRAIN_MAX=$(echo "$PRETRAIN_DIR_NAME" | sed 's/.*_MAX\([^_]*\)_.*/\1/')
 
 TRUE_BATCH_SIZE=$((GLOBAL_BATCH_SIZE * GRADIENT_ACCUMULATION_STEPS))
 PRETRAIN_TAG="PT[${PRETRAIN_SHORT_NAME}_BS${PRETRAIN_BS}_LR${PRETRAIN_LR}_MAX${PRETRAIN_MAX}]"
-FINETUNE_TAG="FT[BS${TRUE_BATCH_SIZE}_LR${LEARNING_RATE}_MAX${MAX_STEPS}_TV${TUNE_VISUAL}_ET${EMBODIMENT_TAG}_OP${OVERRIDE_PRETRAINING_STATISTICS}]"
+FINETUNE_TAG="FT[BS${TRUE_BATCH_SIZE}_LR${LEARNING_RATE}_MAX${MAX_STEPS}_TV${TUNE_VISUAL}_ET${EMBODIMENT_TAG}_OP${OVERRIDE_PRETRAINING_STATISTICS}${EXTRA_TAG}]"
 EXPERIMENT_NAME="${PRETRAIN_TAG}__${FINETUNE_TAG}"
 OUTPUT_DIR=${BASE_PATH}/finetune_from_pretrain_checkpoints/gr1_tabletop/${EXPERIMENT_NAME}/${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}
 

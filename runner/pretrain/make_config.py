@@ -132,10 +132,15 @@ VITRA_GR1_BASE = "/fsx/ns1/datasets/vitra_RobotName.GR1_multi_egoview_camera_v6_
 GR1_TABLETOP_BASE = "/fsx/ns1/datasets/gr1_mg_gr00t_2400"
 
 MODALITY_CONFIG_PATHS = {
+    ##NOTE(SJ): Old per-source configs kept for backward compatibility
     "human_allex": str(REPO_ROOT / "configs" / "human_allex.py"),
     "human_allex_relative": str(REPO_ROOT / "configs" / "human_allex_relative_config.py"),
     "gr1": str(REPO_ROOT / "configs" / "gr1_config.py"),
     "gr1_tabletop": str(REPO_ROOT / "configs" / "gr1_tabletop_config.py"),
+    ##NOTE(SJ): Unified configs — all data sources for the same robot share one embodiment tag.
+    ## Use these for cross-dataset transfer (e.g., human retargeting + sim teleop).
+    "unified_gr1": str(REPO_ROOT / "configs" / "unified_gr1_config.py"),
+    "unified_allex": str(REPO_ROOT / "configs" / "unified_allex_config.py"),
 }
 
 DATASET_INFO = {
@@ -147,7 +152,9 @@ DATASET_INFO = {
     "egodex_gr1": {
         "base_path": EGODEX_GR1_BASE,
         "task_file": "egodex_tasks.txt",
-        "embodiment_tag": "gr1_human",
+        ##NOTE(SJ): Changed from "gr1_human" to "gr1" for unified embodiment tag.
+        ## All GR1 data sources now share slot 20 for cross-dataset transfer.
+        "embodiment_tag": "gr1",
     },
     "vitra_allex": {
         "base_path": VITRA_ALLEX_BASE,
@@ -157,7 +164,8 @@ DATASET_INFO = {
     "vitra_gr1": {
         "base_path": VITRA_GR1_BASE,
         "resolution_file": "vitra_gr1_resolutions.txt",
-        "embodiment_tag": "gr1_human",
+        ##NOTE(SJ): Changed from "gr1_human" to "gr1" for unified embodiment tag.
+        "embodiment_tag": "gr1",
     },
     "gr1_tabletop": {
         "base_path": GR1_TABLETOP_BASE,

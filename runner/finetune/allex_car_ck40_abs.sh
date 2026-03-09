@@ -30,14 +30,16 @@ OUTPUT_DIR=${BASE_PATH}/finetune_checkpoints/car_catch_aug/sim_render_pd_${DROP_
 
 # Dataset path (modify this to your dataset)
 
-# Modality config path
-MODALITY_CONFIG=/fsx/rlwrld/sejune/gr00t-n16/configs/allex_egostereo_ck40_config_absolute.py
+##NOTE(SJ): Changed from allex_egostereo_ck40_config_absolute.py to unified_allex_config.py
+## and from NEW_EMBODIMENT to ALLEX_HUMAN so all ALLEX data shares the same
+## embodiment slot for cross-dataset transfer.
+MODALITY_CONFIG=/fsx/rlwrld/sejune/gr00t-n16/configs/unified_allex_config.py
 
 # Run finetuning
 uv run torchrun --nproc_per_node=$NUM_GPUS gr00t/experiment/launch_finetune.py \
     --base-model-path $BASE_MODEL_PATH \
     --dataset-path $DATASET_PATH \
-    --embodiment-tag NEW_EMBODIMENT \
+    --embodiment-tag ALLEX_HUMAN \
     --modality-config-path $MODALITY_CONFIG \
     --num-gpus $NUM_GPUS \
     --output-dir $OUTPUT_DIR \
