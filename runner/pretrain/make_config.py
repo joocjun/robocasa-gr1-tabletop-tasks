@@ -131,6 +131,19 @@ VITRA_ALLEX_BASE = "/fsx/ns1/datasets/vitra_RobotName.ALLEX_multi_upper_left_cam
 VITRA_GR1_BASE = "/fsx/ns1/datasets/vitra_RobotName.GR1_multi_egoview_camera_v6_lerobot/gr1"
 GR1_TABLETOP_BASE = "/fsx/ns1/datasets/gr1_mg_gr00t_2400"
 
+# Inpainted variants (same structure, hand-inpainted images)
+EGODEX_ALLEX_INPAINTED_BASE = "/fsx/ns1/datasets/egodex_RobotName.ALLEX_multi_upper_left_camera_optical_v6_inpainted_lerobot/allex"
+EGODEX_GR1_INPAINTED_BASE = "/fsx/ns1/datasets/egodex_RobotName.GR1_multi_egoview_camera_v6_inpainted_lerobot/gr1"
+VITRA_ALLEX_INPAINTED_BASE = "/fsx/ns1/datasets/vitra_RobotName.ALLEX_multi_upper_left_camera_optical_v6_inpainted_lerobot/allex"
+VITRA_GR1_INPAINTED_BASE = "/fsx/ns1/datasets/vitra_RobotName.GR1_multi_egoview_camera_v6_inpainted_lerobot/gr1"
+
+INPAINTED_BASE_PATHS = {
+    "egodex_allex": EGODEX_ALLEX_INPAINTED_BASE,
+    "egodex_gr1": EGODEX_GR1_INPAINTED_BASE,
+    "vitra_allex": VITRA_ALLEX_INPAINTED_BASE,
+    "vitra_gr1": VITRA_GR1_INPAINTED_BASE,
+}
+
 MODALITY_CONFIG_PATHS = {
     ##NOTE(SJ): Old per-source configs kept for backward compatibility
     "human_allex": str(REPO_ROOT / "configs" / "human_allex.py"),
@@ -141,6 +154,17 @@ MODALITY_CONFIG_PATHS = {
     ## Use these for cross-dataset transfer (e.g., human retargeting + sim teleop).
     "unified_gr1": str(REPO_ROOT / "configs" / "unified_gr1_config.py"),
     "unified_allex": str(REPO_ROOT / "configs" / "unified_allex_config.py"),
+}
+
+# Which embodiment_tags each modality config actually registers via register_modality_config().
+# This must match the EmbodimentTag values in each config .py file.
+MODALITY_REGISTERED_TAGS = {
+    "human_allex": {"allex_human"},
+    "human_allex_relative": {"allex_human"},
+    "gr1": {"gr1_human"},
+    "gr1_tabletop": {"gr1", "new_embodiment"},
+    "unified_gr1": {"gr1"},
+    "unified_allex": {"allex_human"},
 }
 
 DATASET_INFO = {
@@ -180,10 +204,15 @@ def _load_lines(filename: str) -> list[str]:
     return [line.strip() for line in path.read_text().splitlines() if line.strip()]
 
 
-def _build_dataset_paths(dataset_name: str) -> list[str]:
+def _build_dataset_paths(dataset_name: str, inpainted: bool = False) -> list[str]:
     """Build the full dataset_paths list for a given dataset source."""
     info = DATASET_INFO[dataset_name]
-    base = info["base_path"]
+    if inpainted:
+        if dataset_name not in INPAINTED_BASE_PATHS:
+            raise ValueError(f"No inpainted variant for dataset: {dataset_name}")
+        base = INPAINTED_BASE_PATHS[dataset_name]
+    else:
+        base = info["base_path"]
 
     if "task_file" in info:
         tasks = _load_lines(info["task_file"])
@@ -204,6 +233,7 @@ def build_config(
     global_batch_size: int = 4096,
     gradient_accumulation_steps: int = 1,
     max_steps: int = 120000,
+    inpainted: bool = False,
 ) -> dict:
     """Build the full YAML config dict."""
 
@@ -214,7 +244,7 @@ def build_config(
     for ds_name in datasets:
         info = DATASET_INFO[ds_name]
         entry = {
-            "dataset_paths": _build_dataset_paths(ds_name),
+            "dataset_paths": _build_dataset_paths(ds_name, inpainted=inpainted),
             "embodiment_tag": info["embodiment_tag"],
             "mix_ratio": 1.0,
             "dataset_type": "physical_embodiment",
@@ -295,6 +325,11 @@ def main():
         help="Set random_diffusion: false in model section",
     )
     parser.add_argument(
+        "--inpainted",
+        action="store_true",
+        help="Use inpainted dataset variants (hand-inpainted images)",
+    )
+    parser.add_argument(
         "--dataloader-num-workers",
         type=int,
         default=12,
@@ -332,9 +367,27 @@ def main():
     for ds in datasets:
         if ds not in DATASET_INFO:
             parser.error(f"Unknown dataset: {ds}. Choose from: {list(DATASET_INFO.keys())}")
+        if args.inpainted and ds not in INPAINTED_BASE_PATHS:
+            parser.error(f"No inpainted variant for dataset: {ds}. Available: {list(INPAINTED_BASE_PATHS.keys())}")
     for m in modalities:
         if m not in MODALITY_CONFIG_PATHS:
             parser.error(f"Unknown modality: {m}. Choose from: {list(MODALITY_CONFIG_PATHS.keys())}")
+
+    # Validate that every dataset's embodiment_tag is covered by at least one modality config.
+    # This catches mismatches like using --modality gr1 (registers "gr1_human") with datasets
+    # that have embodiment_tag "gr1" (needs unified_gr1).
+    all_registered_tags = set()
+    for m in modalities:
+        all_registered_tags.update(MODALITY_REGISTERED_TAGS[m])
+    for ds in datasets:
+        tag = DATASET_INFO[ds]["embodiment_tag"]
+        if tag not in all_registered_tags:
+            parser.error(
+                f"Dataset '{ds}' has embodiment_tag='{tag}', but no modality config registers it.\n"
+                f"  Selected modalities {modalities} register: {all_registered_tags}\n"
+                f"  Hint: modalities that register '{tag}': "
+                f"{[m for m, tags in MODALITY_REGISTERED_TAGS.items() if tag in tags]}"
+            )
 
     config = build_config(
         datasets=datasets,
@@ -345,6 +398,7 @@ def main():
         global_batch_size=args.global_batch_size,
         gradient_accumulation_steps=args.gradient_accumulation_steps,
         max_steps=args.max_steps,
+        inpainted=args.inpainted,
     )
 
     yaml_str = yaml.dump(config, default_flow_style=False, sort_keys=False, width=200)
