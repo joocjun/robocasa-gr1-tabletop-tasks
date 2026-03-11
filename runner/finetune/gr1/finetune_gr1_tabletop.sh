@@ -5,7 +5,7 @@
 #SBATCH --partition=h100,rlwrld
 #SBATCH --exclude=worker-node1001
 #SBATCH --gpus-per-node=8
-#SBATCH --array=0-28
+#SBATCH --array=0-30
 #SBATCH --nodes=1
 #SBATCH --time=47:00:00
 
@@ -330,10 +330,28 @@ elif [ $SLURM_ARRAY_ID -eq 28 ]; then ## Data scaling (1K dataset): 10% + random
     LEARNING_RATE=1e-4
     SUBSAMPLE_RATIO=0.1
     DATASET_TAG=1K_SR10
+elif [ $SLURM_ARRAY_ID -eq 29 ]; then ## Data scaling (1K dataset): 5% + random diffusion + high LR + no visual tuning
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=false
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    LEARNING_RATE=1e-4
+    SUBSAMPLE_RATIO=0.05
+    DATASET_TAG=1K_SR5
+elif [ $SLURM_ARRAY_ID -eq 30 ]; then ## Data scaling (1K dataset): 10% + random diffusion + high LR + no visual tuning
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=false
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    LEARNING_RATE=1e-4
+    SUBSAMPLE_RATIO=0.1
+    DATASET_TAG=1K_SR10
 fi
 
 # Set learning rate based on embodiment tag (unless already overridden per-variant)
-if [ "$SLURM_ARRAY_ID" -ne 5 ] && [ "$SLURM_ARRAY_ID" -ne 6 ] && [ "$SLURM_ARRAY_ID" -ne 7 ] && [ "$SLURM_ARRAY_ID" -ne 8 ] && [ "$SLURM_ARRAY_ID" -ne 9 ] && [ "$SLURM_ARRAY_ID" -ne 12 ] && [ "$SLURM_ARRAY_ID" -ne 13 ] && [ "$SLURM_ARRAY_ID" -ne 14 ] && [ "$SLURM_ARRAY_ID" -ne 16 ] && [ "$SLURM_ARRAY_ID" -ne 17 ] && [ "$SLURM_ARRAY_ID" -ne 27 ] && [ "$SLURM_ARRAY_ID" -ne 28 ]; then
+if [ "$SLURM_ARRAY_ID" -ne 5 ] && [ "$SLURM_ARRAY_ID" -ne 6 ] && [ "$SLURM_ARRAY_ID" -ne 7 ] && [ "$SLURM_ARRAY_ID" -ne 8 ] && [ "$SLURM_ARRAY_ID" -ne 9 ] && [ "$SLURM_ARRAY_ID" -ne 12 ] && [ "$SLURM_ARRAY_ID" -ne 13 ] && [ "$SLURM_ARRAY_ID" -ne 14 ] && [ "$SLURM_ARRAY_ID" -ne 16 ] && [ "$SLURM_ARRAY_ID" -ne 17 ] && [ "$SLURM_ARRAY_ID" -ne 27 ] && [ "$SLURM_ARRAY_ID" -ne 28 ] && [ "$SLURM_ARRAY_ID" -ne 29 ] && [ "$SLURM_ARRAY_ID" -ne 30 ]; then
     if [ "$EMBODIMENT_TAG" = "GR1" ]; then
         LEARNING_RATE=3e-5
     elif [ "$EMBODIMENT_TAG" = "NEW_EMBODIMENT" ]; then
@@ -461,10 +479,3 @@ else
 fi
     
 
-
-
-
-/rlwrld1/home/sejune/gr00t-n16/finetune_checkpoints/gr1_tabletop/GR00T-N1.6-3B_BS1536_LR1e-4_MAX120000_RDtrue_TVtrue_ETNEW_EMBODIMENT_OPfalse_ARABS/211200_17/GR00T-N1.6-3B_BS1536_LR1e-4_MAX120000_RDtrue_TVtrue_ETNEW_EMBODIMENT_OPfalse_ARABS_211200_17
-/rlwrld1/home/sejune/gr00t-n16/finetune_checkpoints/gr1_tabletop/GR00T-N1.6-3B_BS1536_LR3e-5_MAX60000_RDfalse_TVtrue_ETGR1_OPtrue_ARREL_UPtrue/214932_18/GR00T-N1.6-3B_BS1536_LR3e-5_MAX60000_RDfalse_TVtrue_ETGR1_OPtrue_ARREL_UPtrue_214932_18
-/rlwrld1/home/sejune/gr00t-n16/finetune_checkpoints/gr1_tabletop/GR00T-N1.6-3B_BS1536_LR1e-4_MAX120000_RDtrue_TVtrue_ETGR1_OPfalse_ARREL/213216_16/GR00T-N1.6-3B_BS1536_LR1e-4_MAX120000_RDtrue_TVtrue_ETGR1_OPfalse_ARREL_213216_16
-/rlwrld1/home/sejune/gr00t-n16/finetune_checkpoints/gr1_tabletop/GR00T-N1.6-3B_BS1536_LR1e-4_MAX120000_RDfalse_TVtrue_ETNEW_EMBODIMENT_OPfalse_ARREL/213115_15/GR00T-N1.6-3B_BS1536_LR1e-4_MAX120000_RDfalse_TVtrue_ETNEW_EMBODIMENT_OPfalse_ARREL_213115_15

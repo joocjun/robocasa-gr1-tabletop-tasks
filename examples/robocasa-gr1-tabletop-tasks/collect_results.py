@@ -56,6 +56,8 @@ VARIANT_MAP = {
     ("3e-5", "60000", "true", "true", "GR1", "false", "REL", "false", "1K_SR10"): (26, "Random Diffusion (1K, 10% Data)"),
     ("1e-4", "60000", "true", "true", "GR1", "false", "REL", "false", "1K_SR5"): (27, "Random Diffusion + High LR (1K, 5% Data)"),
     ("1e-4", "60000", "true", "true", "GR1", "false", "REL", "false", "1K_SR10"): (28, "Random Diffusion + High LR (1K, 10% Data)"),
+    ("1e-4", "60000", "false", "true", "GR1", "false", "REL", "false", "1K_SR5"): (29, "RD + High LR + No Visual (1K, 5% Data)"),
+    ("1e-4", "60000", "false", "true", "GR1", "false", "REL", "false", "1K_SR10"): (30, "RD + High LR + No Visual (1K, 10% Data)"),
 }
 
 # Training tasks (the 6 PnP tasks without "Posttrain" prefix)
@@ -598,6 +600,8 @@ def generate_report(summary_rows, per_task_summary_rows, path):
         (26, "Random Diffusion (1K, 10% Data)", "3e-5", "60K", "true", "true", "GR1", "false", "REL", "false", "1K_SR10"),
         (27, "Random Diffusion + High LR (1K, 5% Data)", "1e-4", "60K", "true", "true", "GR1", "false", "REL", "false", "1K_SR5"),
         (28, "Random Diffusion + High LR (1K, 10% Data)", "1e-4", "60K", "true", "true", "GR1", "false", "REL", "false", "1K_SR10"),
+        (29, "RD + High LR + No Visual (1K, 5% Data)", "1e-4", "60K", "false", "true", "GR1", "false", "REL", "false", "1K_SR5"),
+        (30, "RD + High LR + No Visual (1K, 10% Data)", "1e-4", "60K", "false", "true", "GR1", "false", "REL", "false", "1K_SR10"),
     ]
     for vid, name, lr, ms, tv, rd, et, op, ar, up, ds in variant_configs:
         lines.append(f"| {vid} | {name} | {lr} | {ms} | {tv} | {rd} | {et} | {op} | {ar} | {up} | {ds} |")
