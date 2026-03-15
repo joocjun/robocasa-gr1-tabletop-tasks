@@ -2,7 +2,7 @@
 #SBATCH --job-name "gr1_tabletop N1.6 ablation"
 #SBATCH --output=slurm-logs/finetune_gr1_tabletop/%A_%a-gr1_tabletop_N1.6_ablation.out
 #SBATCH --error=slurm-logs/finetune_gr1_tabletop/%A_%a-gr1_tabletop_N1.6_ablation.err
-#SBATCH --partition=h100,rlwrld
+#SBATCH --partition=rlwrld_h100,rlwrld
 #SBATCH --exclude=worker-node1001
 #SBATCH --gpus-per-node=8
 #SBATCH --array=0-30
