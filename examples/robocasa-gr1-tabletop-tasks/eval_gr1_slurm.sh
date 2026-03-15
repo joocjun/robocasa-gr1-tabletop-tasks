@@ -2,7 +2,8 @@
 #SBATCH --job-name=gr1-eval-tabletop
 #SBATCH --output=slurm-logs/%A_%a-gr1-eval-tabletop.out
 #SBATCH --error=slurm-logs/%A_%a-gr1-eval-tabletop.err
-#SBATCH --partition=background,rlwrld
+#SBATCH --partition=background,rlwrld,rlwrld_h100
+#SBATCH --exclude=worker-node1002
 #SBATCH --time=47:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -20,6 +21,9 @@ fi
 source $VENV_PATH/bin/activate
 cd $BASE_PATH
 
+# Fix seeds for reproducibility
+export PYTHONHASHSEED=42
+
 # RESULT_DIR and MODEL_PATH are inherited from launch_eval.sh
 mkdir -p "$RESULT_DIR"
 
@@ -27,12 +31,13 @@ mkdir -p "$RESULT_DIR"
 PORT=$(python -c 'import socket; s=socket.socket(); s.bind(("", 0)); print(s.getsockname()[1]); s.close()')
 echo "Selected Port: $PORT"
 echo "Embodiment Tag: $EMBODIMENT_TAG"
-# Start Server
+# Start Server (seed_everything is called at startup via --seed)
 echo "Starting Server on port $PORT..."
-uv run python gr00t/eval/run_gr00t_server.py \
+PYTHONHASHSEED=42 uv run python gr00t/eval/run_gr00t_server.py \
     --model-path "$MODEL_PATH" \
     --embodiment-tag ${EMBODIMENT_TAG:-GR1} \
     --use-sim-policy-wrapper \
+    --seed 42 \
     --port $PORT &
 SERVER_PID=$!
 
@@ -77,7 +82,7 @@ VIDEO_DIR="$RESULT_DIR/videos/${TASK_NAME}"
 mkdir -p "$VIDEO_DIR"
 
 echo "Starting Client for task: $TASK (Index: $TASK_ID)"
-gr00t/eval/sim/robocasa-gr1-tabletop-tasks/robocasa_uv/.venv/bin/python gr00t/eval/rollout_policy.py \
+PYTHONHASHSEED=42 gr00t/eval/sim/robocasa-gr1-tabletop-tasks/robocasa_uv/.venv/bin/python gr00t/eval/rollout_policy.py \
     --n_episodes 200 \
     --policy_client_host 127.0.0.1 \
     --policy_client_port $PORT \
@@ -85,6 +90,7 @@ gr00t/eval/sim/robocasa-gr1-tabletop-tasks/robocasa_uv/.venv/bin/python gr00t/ev
     --env_name "$TASK" \
     --n_action_steps 8 \
     --n_envs 10 \
+    --seed 42 \
     --output_path "$OUTPUT_JSON" \
     --video_dir "$VIDEO_DIR"
 
