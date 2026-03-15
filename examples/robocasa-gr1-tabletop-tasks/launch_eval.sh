@@ -50,7 +50,19 @@ if [ ! -d "$MODEL_PATH" ] && [ "$MODEL_PATH" != "nvidia/GR00T-N1.6-3B" ]; then
   exit 1
 fi
 CHECKPOINT_NAME=$(basename "$MODEL_PATH")
-EXPERIMENT_NAME=$(basename "$(dirname "$(dirname "$(dirname "$MODEL_PATH")")")")
+# Extract experiment name from checkpoint path.
+# Handles both structures:
+#   .../gr1_tabletop/{EXP}/{EXP}/checkpoint-X          (new, stable output dir)
+#   .../gr1_tabletop/{EXP}/{JOB_ID}/{EXP_JOBID}/checkpoint-X  (old, with job ID)
+# Strategy: go up 2 levels; if that looks like the experiment name (starts with "GR00T"), use it.
+# Otherwise fall back to 3 levels (old layout).
+_TWO_UP=$(basename "$(dirname "$(dirname "$MODEL_PATH")")")
+_THREE_UP=$(basename "$(dirname "$(dirname "$(dirname "$MODEL_PATH")")")")
+if [[ "$_TWO_UP" == GR00T-* ]]; then
+    EXPERIMENT_NAME="$_TWO_UP"
+else
+    EXPERIMENT_NAME="$_THREE_UP"
+fi
 DATE_STR=$(date +%Y-%m-%d_%H-%M-%S)_${RANDOM}
 
 # Define Result Directory with Experiment Name, Checkpoint, and Date
