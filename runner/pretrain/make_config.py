@@ -258,9 +258,12 @@ def build_config(
         "seed": 42,
         "subsample_ratio": 1.0,
         "allow_padding": True,
+        "override_pretraining_statistics": True,
     }
-    if relative_action:
-        data["use_relative_action"] = True
+    # Always enable relative action — the flag is a no-op when action_configs
+    # already specify RELATIVE/ABSOLUTE per joint group, but ensures the
+    # processor's relative-action stats path is active for all configs.
+    data["use_relative_action"] = True
 
     # --- model section ---
     model = {
