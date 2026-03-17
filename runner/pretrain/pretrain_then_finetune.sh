@@ -148,7 +148,7 @@ echo "PHASE 2: FINETUNING + EVAL"
 echo "=========================================="
 
 # Ensure SLURM_ARRAY_TASK_ID is set (finetune script uses it to pick config variant)
-export SLURM_ARRAY_TASK_ID=${SLURM_ARRAY_TASK_ID:-0}
+export SLURM_ARRAY_TASK_ID=${SLURM_ARRAY_TASK_ID:-3}
 
 # Launch finetuning (runs in-process, not as a separate SLURM job)
 bash runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \

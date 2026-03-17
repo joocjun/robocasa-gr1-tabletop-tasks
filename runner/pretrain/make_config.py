@@ -285,6 +285,7 @@ def build_config(
         "global_batch_size": global_batch_size,
         "gradient_accumulation_steps": gradient_accumulation_steps,
         "learning_rate": 1.0e-4,
+        "lr_scheduler_type": "constant_with_warmup",
         "max_steps": max_steps,
         "warmup_ratio": 0.05,
         "weight_decay": 1.0e-5,
