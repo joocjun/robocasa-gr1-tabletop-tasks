@@ -30,6 +30,11 @@ while [[ $# -gt 0 ]]; do
       shift # past argument
       shift # past value
       ;;
+    --n-episodes)
+      export N_EPISODES="$2"
+      shift # past argument
+      shift # past value
+      ;;
     *)
       # Assume positional argument is checkpoint path if not already set
       if [ -z "$MODEL_PATH" ]; then

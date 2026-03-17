@@ -78,7 +78,7 @@ mkdir -p "$VIDEO_DIR"
 
 echo "Starting Client for task: $TASK (Index: $TASK_ID)"
 gr00t/eval/sim/robocasa-gr1-tabletop-tasks/robocasa_uv/.venv/bin/python gr00t/eval/rollout_policy.py \
-    --n_episodes 200 \
+    --n_episodes ${N_EPISODES:-200} \
     --policy_client_host 127.0.0.1 \
     --policy_client_port $PORT \
     --max_episode_steps=720 \
