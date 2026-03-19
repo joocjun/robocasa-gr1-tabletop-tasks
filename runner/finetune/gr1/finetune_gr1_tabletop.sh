@@ -4,8 +4,8 @@
 #SBATCH --error=slurm-logs/finetune_gr1_tabletop/%A_%a-gr1_tabletop_N1.6_ablation.err
 #SBATCH --partition=rlwrld_h100,rlwrld
 #SBATCH --exclude=worker-node1001
-#SBATCH --gpus-per-node=8
-#SBATCH --array=0-30
+#SBATCH --gpus-per-node=4 #8
+#SBATCH --array=31 #0-31
 #SBATCH --nodes=1
 #SBATCH --time=47:00:00
 
@@ -348,10 +348,18 @@ elif [ $SLURM_ARRAY_ID -eq 30 ]; then ## Data scaling (1K dataset): 10% + random
     LEARNING_RATE=1e-4
     SUBSAMPLE_RATIO=0.1
     DATASET_TAG=1K_SR10
+elif [ $SLURM_ARRAY_ID -eq 31 ]; then ## Baseline: random diffusion + high LR + no visual tuning (V5 without tune_visual)
+    MODALITY_CONFIG=${BASE_PATH}/configs/gr1_tabletop_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=false
+    OVERRIDE_PRETRAINING_STATISTICS=false
+    RANDOM_DIFFUSION=true
+    LEARNING_RATE=1e-4
+    DATASET_TAG=1K
 fi
 
 # Set learning rate based on embodiment tag (unless already overridden per-variant)
-if [ "$SLURM_ARRAY_ID" -ne 5 ] && [ "$SLURM_ARRAY_ID" -ne 6 ] && [ "$SLURM_ARRAY_ID" -ne 7 ] && [ "$SLURM_ARRAY_ID" -ne 8 ] && [ "$SLURM_ARRAY_ID" -ne 9 ] && [ "$SLURM_ARRAY_ID" -ne 12 ] && [ "$SLURM_ARRAY_ID" -ne 13 ] && [ "$SLURM_ARRAY_ID" -ne 14 ] && [ "$SLURM_ARRAY_ID" -ne 16 ] && [ "$SLURM_ARRAY_ID" -ne 17 ] && [ "$SLURM_ARRAY_ID" -ne 27 ] && [ "$SLURM_ARRAY_ID" -ne 28 ] && [ "$SLURM_ARRAY_ID" -ne 29 ] && [ "$SLURM_ARRAY_ID" -ne 30 ]; then
+if [ "$SLURM_ARRAY_ID" -ne 5 ] && [ "$SLURM_ARRAY_ID" -ne 6 ] && [ "$SLURM_ARRAY_ID" -ne 7 ] && [ "$SLURM_ARRAY_ID" -ne 8 ] && [ "$SLURM_ARRAY_ID" -ne 9 ] && [ "$SLURM_ARRAY_ID" -ne 12 ] && [ "$SLURM_ARRAY_ID" -ne 13 ] && [ "$SLURM_ARRAY_ID" -ne 14 ] && [ "$SLURM_ARRAY_ID" -ne 16 ] && [ "$SLURM_ARRAY_ID" -ne 17 ] && [ "$SLURM_ARRAY_ID" -ne 27 ] && [ "$SLURM_ARRAY_ID" -ne 28 ] && [ "$SLURM_ARRAY_ID" -ne 29 ] && [ "$SLURM_ARRAY_ID" -ne 30 ] && [ "$SLURM_ARRAY_ID" -ne 31 ]; then
     if [ "$EMBODIMENT_TAG" = "GR1" ]; then
         LEARNING_RATE=3e-5
     elif [ "$EMBODIMENT_TAG" = "NEW_EMBODIMENT" ]; then

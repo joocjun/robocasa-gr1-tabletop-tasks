@@ -3,7 +3,7 @@
 #SBATCH --output=slurm-logs/%A_%a-gr1-eval-tabletop.out
 #SBATCH --error=slurm-logs/%A_%a-gr1-eval-tabletop.err
 #SBATCH --partition=background,rlwrld,rlwrld_h100
-#SBATCH --exclude=worker-node1002
+#SBATCH --exclude=worker-node1000,worker-node1002
 #SBATCH --time=47:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

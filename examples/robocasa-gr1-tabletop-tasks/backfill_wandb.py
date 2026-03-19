@@ -95,6 +95,9 @@ EXPERIMENT_TO_WANDB_DISPLAY_NAME = {
         "GR00T-N1.6-3B_BS1536_LR1e-4_MAX60000_RDtrue_TVfalse_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR5",
     "GR00T-N1.6-3B_BS1536_LR1e-4_MAX60000_RDtrue_TVfalse_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR10":
         "GR00T-N1.6-3B_BS1536_LR1e-4_MAX60000_RDtrue_TVfalse_ETGR1_OPfalse_ARREL_UPfalse_DS1K_SR10",
+    # --- Baseline: RD + high LR + no visual tuning (variant 31) ---
+    "GR00T-N1.6-3B_BS1536_LR1e-4_MAX60000_RDtrue_TVfalse_ETGR1_OPfalse_ARREL_UPfalse_DS1K":
+        "GR00T-N1.6-3B_BS1536_LR1e-4_MAX60000_RDtrue_TVfalse_ETGR1_OPfalse_ARREL_UPfalse_DS1K",
     # --- Pretrained runs (results under results/egodex_and_vitra_allex/) ---
     # TODO: uncomment when egodex eval results are complete
     # "egodex_and_vitra_allex/checkpoint-20000_BS1536_LR1e-4_MAX60000_RDfalse_TVtrue_ETGR1_OPfalse":
