@@ -79,6 +79,7 @@ class WrapperConfigs:
 
 def get_robocasa_env_fn(
     env_name: str,
+    seed: int | None = None,
 ):
     def env_fn():
         import os
@@ -88,7 +89,7 @@ def get_robocasa_env_fn(
         import robosuite  # noqa: F401
 
         os.environ["MUJOCO_GL"] = "egl"
-        return gym.make(env_name, enable_render=True)
+        return gym.make(env_name, enable_render=True, seed=seed)
 
     return env_fn
 
@@ -158,7 +159,7 @@ def get_behavior_env_fn(
     return env_fn
 
 
-def get_gym_env(env_name: str, env_idx: int, total_n_envs: int):
+def get_gym_env(env_name: str, env_idx: int, total_n_envs: int, seed: int | None = None):
     """Create Ray environment factory function without wrappers."""
 
     env_embodiment = get_embodiment_tag_from_env_name(env_name)
@@ -167,7 +168,8 @@ def get_gym_env(env_name: str, env_idx: int, total_n_envs: int):
         EmbodimentTag.GR1,
         EmbodimentTag.ROBOCASA_PANDA_OMRON,
     ):
-        env_fn = get_robocasa_env_fn(env_name)
+        env_seed = (seed + env_idx) if seed is not None else None
+        env_fn = get_robocasa_env_fn(env_name, seed=env_seed)
 
     elif env_embodiment in (EmbodimentTag.UNITREE_G1,):
         env_fn = get_groot_locomanip_env_fn(env_name)
@@ -187,7 +189,8 @@ def get_gym_env(env_name: str, env_idx: int, total_n_envs: int):
 
 
 def create_eval_env(
-    env_name: str, env_idx: int, total_n_envs: int, wrapper_configs: WrapperConfigs
+    env_name: str, env_idx: int, total_n_envs: int, wrapper_configs: WrapperConfigs,
+    seed: int | None = None,
 ) -> gym.Env:
     """Create a single evaluation environment with wrappers.
 
@@ -199,7 +202,7 @@ def create_eval_env(
         Wrapped gymnasium environment
     """
 
-    env = get_gym_env(env_name, env_idx, total_n_envs)
+    env = get_gym_env(env_name, env_idx, total_n_envs, seed=seed)
     if wrapper_configs.video.video_dir is not None:
         from gr00t.eval.sim.wrapper.video_recording_wrapper import (
             VideoRecorder,
@@ -240,6 +243,7 @@ def run_rollout_gymnasium_policy(
     wrapper_configs: WrapperConfigs,
     n_episodes: int = 10,
     n_envs: int = 1,
+    seed: int | None = None,
 ) -> Any:
     """Run policy rollouts in parallel environments.
 
@@ -249,7 +253,7 @@ def run_rollout_gymnasium_policy(
         n_episodes: Number of episodes to run
         n_envs: Number of parallel environments
         wrapper_configs: Configuration for environment wrappers
-        ray_env: Whether to use ray gym env to create each env.
+        seed: Random seed for environment reproducibility
     Returns:
         Collection results from running the episodes
     """
@@ -264,6 +268,7 @@ def run_rollout_gymnasium_policy(
             env_name=env_name,
             total_n_envs=n_envs,
             wrapper_configs=wrapper_configs,
+            seed=seed,
         )
         for idx in range(n_envs)
     ]
@@ -418,6 +423,7 @@ def run_gr00t_sim_policy(
     n_envs: int = 8,
     n_action_steps: int = 8,
     video_dir: str | None = None,
+    seed: int | None = None,
 ):
     embodiment_tag = get_embodiment_tag_from_env_name(env_name)
 
@@ -454,6 +460,7 @@ def run_gr00t_sim_policy(
         wrapper_configs=wrapper_configs,
         n_episodes=n_episodes,
         n_envs=n_envs,
+        seed=seed,
     )
     print("Video saved to: ", wrapper_configs.video.video_dir)
     return results
@@ -476,7 +483,8 @@ if __name__ == "__main__":
         default="gr1_unified/PosttrainPnPNovelFromPlateToBowlSplitA_GR1ArmsAndWaistFourierHands_Env",
     )
     parser.add_argument("--n_envs", type=int, default=8)
-    parser.add_argument("--n_action_steps", type=int, default=8)
+    parser.add_argument("--n_action_steps", type=int, default=16)
+    parser.add_argument("--seed", type=int, default=42, help="Random seed for environment reproducibility")
     parser.add_argument("--output_path", type=str, default=None, help="Path to save results JSON")
     parser.add_argument("--video_dir", type=str, default=None, help="Directory to save videos")
 
@@ -502,6 +510,7 @@ if __name__ == "__main__":
         n_envs=args.n_envs,
         n_action_steps=args.n_action_steps,
         video_dir=args.video_dir,
+        seed=args.seed,
     )
     print("results: ", results)
     success_rate = np.mean(results[1])

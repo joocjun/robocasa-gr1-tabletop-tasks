@@ -1,12 +1,25 @@
 from dataclasses import dataclass
 import json
 import os
+import random
+
+import numpy as np
+import torch
 
 from gr00t.data.embodiment_tags import EmbodimentTag
 from gr00t.policy.gr00t_policy import Gr00tPolicy
 from gr00t.policy.replay_policy import ReplayPolicy
 from gr00t.policy.server_client import PolicyServer
 import tyro
+
+
+def seed_everything(seed: int):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
 
 
 DEFAULT_MODEL_SERVER_PORT = 5555
@@ -62,8 +75,12 @@ class ServerConfig:
     action_horizon: int | None = None
     """Override model's action_horizon (useful if saved config has wrong value)"""
 
+    seed: int = 42
+    """Random seed for reproducibility"""
+
 
 def main(config: ServerConfig):
+    seed_everything(config.seed)
     print("Starting GR00T inference server...")
     print(f"  Embodiment tag: {config.embodiment_tag}")
     print(f"  Model path: {config.model_path}")

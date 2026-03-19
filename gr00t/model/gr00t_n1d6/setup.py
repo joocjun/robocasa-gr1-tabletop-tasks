@@ -148,6 +148,7 @@ class Gr00tN1d6Pipeline(ModelPipeline):
                 transformers_loading_kwargs=self.transformers_loading_kwargs,
                 use_alternate_vl_dit=self.model_config.use_alternate_vl_dit,
                 use_relative_action=self.model_config.use_relative_action,
+                use_percentiles=self.model_config.use_percentiles,
                 **self.transformers_loading_kwargs,
             )
         else:
@@ -170,6 +171,7 @@ class Gr00tN1d6Pipeline(ModelPipeline):
                 shortest_image_edge=self.model_config.shortest_image_edge,
                 crop_fraction=self.model_config.crop_fraction,
                 use_relative_action=self.model_config.use_relative_action,
+                use_percentiles=self.model_config.use_percentiles,
                 transformers_loading_kwargs=self.transformers_loading_kwargs,
             )
 

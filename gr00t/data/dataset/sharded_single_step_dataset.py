@@ -124,6 +124,7 @@ class ShardedSingleStepDataset(ShardedDataset):
         episode_sampling_rate: float = 0.1,
         seed: int = 42,
         allow_padding: bool = True,
+        subsample_ratio: float = 1.0,
     ):
         """Initialize single-step dataset with sharding configuration."""
         super().__init__(dataset_path)
@@ -135,6 +136,7 @@ class ShardedSingleStepDataset(ShardedDataset):
         self.episode_sampling_rate = episode_sampling_rate
         self.seed = seed
         self.allow_padding = allow_padding
+        self.subsample_ratio = subsample_ratio
         if self.allow_padding:
             logging.warning(f"[ShardedSingleStepDataset] allow_padding=True for dataset: {dataset_path}")
         self.processor = None
@@ -167,7 +169,16 @@ class ShardedSingleStepDataset(ShardedDataset):
         - Diversity within shards (mix of episodes and timesteps)
         - Reproducible sharding based on seed
         """
-        shuffled_episode_indices = self.rng.permutation(len(self.episode_loader.episode_lengths))
+        all_episode_indices = self.rng.permutation(len(self.episode_loader.episode_lengths))
+
+        # Subsample episodes if subsample_ratio < 1.0
+        if self.subsample_ratio < 1.0:
+            num_episodes = max(1, int(len(all_episode_indices) * self.subsample_ratio))
+            all_episode_indices = all_episode_indices[:num_episodes]
+            print(f"Subsampled {num_episodes}/{len(self.episode_loader.episode_lengths)} episodes "
+                  f"(ratio={self.subsample_ratio}) for dataset {self.dataset_path}")
+
+        shuffled_episode_indices = all_episode_indices
         num_splits = int(1 / self.episode_sampling_rate)
 
         assert len(shuffled_episode_indices) > 0, (

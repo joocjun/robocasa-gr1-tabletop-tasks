@@ -132,3 +132,9 @@ class FinetuneConfig:
 
     override_pretraining_statistics: bool = False
     """If True, override the pretraining statistics."""
+
+    use_percentiles: bool = False
+    """If True, use q01/q99 percentiles instead of min/max for action/state normalization."""
+
+    subsample_ratio: float = 1.0
+    """Fraction of episodes to use for training (0.0, 1.0]. E.g., 0.5 uses 50% of episodes."""

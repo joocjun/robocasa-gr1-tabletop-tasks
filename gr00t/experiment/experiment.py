@@ -160,9 +160,20 @@ def run(config: Config):
             "git_commit_hash": os.environ.get("GROOT_COMMIT_HASH", "unknown"),
         }
 
+        # Check if a previous wandb run exists (for resume)
+        wandb_run_id = None
+        if os.path.exists(wandb_config_file):
+            with open(wandb_config_file) as f:
+                existing = json.load(f)
+                wandb_run_id = existing.get("wandb_run_id")
+            if wandb_run_id:
+                logging.info(f"Resuming wandb run: {wandb_run_id}")
+
         wandb.init(
             project=config.training.wandb_project,
             name=experiment_name,
+            id=wandb_run_id,
+            resume="allow",
             config=config_dict,
             tags=[config.data.mode],
         )
