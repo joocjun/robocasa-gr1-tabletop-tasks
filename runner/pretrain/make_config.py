@@ -276,7 +276,7 @@ def build_config(
         "tune_visual": False,
         "tune_projector": True,
         "tune_diffusion_model": True,
-        "state_dropout_prob": 0.4,
+        "state_dropout_prob": 0.2,
         "random_diffusion": not no_random_diffusion,
         "use_relative_action": True,
     }

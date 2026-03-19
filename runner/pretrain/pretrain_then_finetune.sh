@@ -148,13 +148,13 @@ echo "PHASE 2: FINETUNING + EVAL"
 echo "=========================================="
 
 # Ensure SLURM_ARRAY_TASK_ID is set (finetune script uses it to pick config variant)
-export SLURM_ARRAY_TASK_ID=${SLURM_ARRAY_TASK_ID:-3}
+export SLURM_ARRAY_TASK_ID=${SLURM_ARRAY_TASK_ID:-6}
 
 # Launch finetuning (runs in-process, not as a separate SLURM job)
 bash runner/finetune/gr1/finetune_gr1_tabletop_from_pretrain.sh \
     --pretrain-model-path "$PRETRAIN_MODEL_PATH" \
     --base-path "$BASE_PATH" \
-    --dataset-path /fsx/ns1/datasets/gr1_mg_gr00t_2400 \
+    --dataset-path /fsx/ns1/datasets/GR1-Tabletop-Merged-1000x24 \
     --venv-path "$BASE_PATH/.venv" \
     $FINETUNE_EXTRA_ARGS
 
