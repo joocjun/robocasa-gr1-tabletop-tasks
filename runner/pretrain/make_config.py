@@ -260,11 +260,6 @@ def build_config(
         "allow_padding": True,
         "override_pretraining_statistics": True,
     }
-    # Always enable relative action — the flag is a no-op when action_configs
-    # already specify RELATIVE/ABSOLUTE per joint group, but ensures the
-    # processor's relative-action stats path is active for all configs.
-    data["use_relative_action"] = True
-
     # --- model section ---
     model = {
         "load_bf16": False,

@@ -4,7 +4,7 @@
 #SBATCH --error=slurm-logs/finetune_gr1_tabletop_from_pretrain/%A_%a-gr1_tabletop_N1.6_from_pretrain.err
 #SBATCH --partition=rlwrld-gpu
 #SBATCH --gpus-per-node=8
-#SBATCH --exclude=rlwrld-gpu-st-p5en-48xl-[1,2,3]
+#SBATCH --exclude=rlwrld-gpu-st-p5en-48xl-[1,2]
 #SBATCH --array=6
 #SBATCH --nodes=1
 
@@ -248,6 +248,7 @@ SLURM_ARRAY_ID=${SLURM_ARRAY_TASK_ID}
 # Idx 4: GR1, tune_visual=yes, override_stats=no,  LR=3e-5
 # Idx 5: GR1, tune_visual=yes, override_stats=no,  LR=1e-4
 # Idx 6: GR1, tune_visual=yes, override_stats=yes, LR=1e-4
+# Idx 7: GR1, tune_visual=yes, override_stats=yes, LR=1e-4, BS=1024/GA=1 (match pretrain)
 
 if [ $SLURM_ARRAY_ID -eq 0 ]; then
     MODALITY_CONFIG=${BASE_PATH}/configs/unified_gr1_config.py
@@ -291,6 +292,14 @@ elif [ $SLURM_ARRAY_ID -eq 6 ]; then
     TUNE_VISUAL=true
     OVERRIDE_PRETRAINING_STATISTICS=true
     LEARNING_RATE=1e-4
+elif [ $SLURM_ARRAY_ID -eq 7 ]; then
+    MODALITY_CONFIG=${BASE_PATH}/configs/unified_gr1_config.py
+    EMBODIMENT_TAG="GR1"
+    TUNE_VISUAL=true
+    OVERRIDE_PRETRAINING_STATISTICS=true
+    LEARNING_RATE=1e-4
+    GLOBAL_BATCH_SIZE=1024
+    GRADIENT_ACCUMULATION_STEPS=1
 fi
 
 if [ "$TUNE_VISUAL" = true ]; then

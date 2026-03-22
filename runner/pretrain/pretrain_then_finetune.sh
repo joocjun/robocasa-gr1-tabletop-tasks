@@ -4,7 +4,7 @@
 #SBATCH --error=slurm-logs/pretrain/%A_%a-pretrain_then_finetune.err
 #SBATCH --partition=rlwrld-gpu
 #SBATCH --gpus-per-node=8
-#SBATCH --exclude=rlwrld-gpu-st-p5en-48xl-[1-3]
+#SBATCH --exclude=rlwrld-gpu-st-p5en-48xl-[1-2]
 #SBATCH --nodes=1
 
 ##NOTE(SJ): Chains pretrain → finetune → eval in a single SLURM job.

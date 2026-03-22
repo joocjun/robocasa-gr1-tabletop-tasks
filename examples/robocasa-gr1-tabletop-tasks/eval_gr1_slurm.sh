@@ -2,8 +2,8 @@
 #SBATCH --job-name=gr1-eval-tabletop
 #SBATCH --output=slurm-logs/%A_%a-gr1-eval-tabletop.out
 #SBATCH --error=slurm-logs/%A_%a-gr1-eval-tabletop.err
-#SBATCH --partition=background,rlwrld,rlwrld_h100
-#SBATCH --exclude=worker-node1000,worker-node1002
+#SBATCH --partition=l40s-gpu
+#SBATCH --exclude=
 #SBATCH --time=47:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -23,6 +23,10 @@ cd $BASE_PATH
 
 # Fix seeds for reproducibility
 export PYTHONHASHSEED=42
+
+# UNIFIED_GR1: set to "1" (default) for unified GR1 config (includes neck/waist zeros),
+# set to "0" for original GR00T checkpoint (no neck/waist in sim observations).
+export UNIFIED_GR1=${UNIFIED_GR1:-1}
 
 # RESULT_DIR and MODEL_PATH are inherited from launch_eval.sh
 mkdir -p "$RESULT_DIR"
@@ -83,7 +87,7 @@ mkdir -p "$VIDEO_DIR"
 
 echo "Starting Client for task: $TASK (Index: $TASK_ID)"
 PYTHONHASHSEED=42 gr00t/eval/sim/robocasa-gr1-tabletop-tasks/robocasa_uv/.venv/bin/python gr00t/eval/rollout_policy.py \
-    --n_episodes 200 \
+    --n_episodes 50 \
     --policy_client_host 127.0.0.1 \
     --policy_client_port $PORT \
     --max_episode_steps=720 \

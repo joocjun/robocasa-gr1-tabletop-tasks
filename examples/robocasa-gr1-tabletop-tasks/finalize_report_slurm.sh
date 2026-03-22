@@ -2,7 +2,7 @@
 #SBATCH --job-name=gr1-eval-report
 #SBATCH --output=slurm-logs/%j-gr1-eval-report.out
 #SBATCH --error=slurm-logs/%j-gr1-eval-report.err
-#SBATCH --partition=rlwrld,background
+#SBATCH --partition=l40s-gpu
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --gpus-per-node=1

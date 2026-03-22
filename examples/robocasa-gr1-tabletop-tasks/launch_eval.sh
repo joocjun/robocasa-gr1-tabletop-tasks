@@ -100,7 +100,7 @@ export VENV_PATH
 
 # Submit Array Job
 echo "Submitting Array Job..."
-JOB_ID=$(sbatch --parsable --export=ALL examples/robocasa-gr1-tabletop-tasks/eval_gr1_slurm.sh)
+JOB_ID=$(sbatch --parsable -p l40s-gpu --export=ALL examples/robocasa-gr1-tabletop-tasks/eval_gr1_slurm.sh)
 JOB_ID=$(echo "$JOB_ID" | cut -d';' -f1) # Sanitize Job ID (in case of cluster name)
 
 if [ -z "$JOB_ID" ]; then
@@ -112,7 +112,7 @@ echo "Array Job ID: $JOB_ID"
 # Submit Report Job with Dependency (explicit per-task dependency to avoid array job resolution bug)
 echo "Submitting Report Job (dependent on $JOB_ID)..."
 DEP_STR=$(printf "afterany"; for i in $(seq 0 23); do printf ":${JOB_ID}_%d" $i; done)
-REPORT_JOB_ID=$(sbatch --parsable --dependency=$DEP_STR --export=ALL examples/robocasa-gr1-tabletop-tasks/finalize_report_slurm.sh)
+REPORT_JOB_ID=$(sbatch --parsable -p l40s-gpu --dependency=$DEP_STR --export=ALL examples/robocasa-gr1-tabletop-tasks/finalize_report_slurm.sh)
 REPORT_JOB_ID=$(echo "$REPORT_JOB_ID" | cut -d';' -f1) # Sanitize Job ID
 
 if [ -z "$REPORT_JOB_ID" ]; then
