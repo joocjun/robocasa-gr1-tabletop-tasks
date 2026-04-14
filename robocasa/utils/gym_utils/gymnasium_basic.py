@@ -116,15 +116,6 @@ class RoboCasaEnv(gym.Env):
         # GRIPPER_POSITION_CONTROL=1.  Needed for NextState-style datasets
         # where hand actions are absolute joint positions rather than
         # velocity commands expected by the default SimpleGripController.
-        if os.environ.get("GRIPPER_POSITION_CONTROL", "0") == "1":
-            for arm in ["right", "left"]:
-                if "arms" in controller_configs.get("body_parts", {}):
-                    controller_configs["body_parts"]["arms"][arm]["gripper"] = {
-                        "type": "JOINT_POSITION",
-                        "input_type": "absolute",
-                        "use_action_scaling": False,
-                    }
-
         self.env, self.env_kwargs = create_env_robosuite(
             env_name=env_name,
             robots=robots_name.split("_"),
